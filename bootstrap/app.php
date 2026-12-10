@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\DatabaseConnectionService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -18,9 +19,15 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'permission' => \App\Http\Middleware\CheckPermission::class,
+            'db.selected' => \App\Http\Middleware\EnsureDatabaseSelected::class,
         ]);
 
-        $middleware->redirectGuestsTo('/login');
+        // Tamu: belum pilih database -> Form Koneksi DB, sudah pilih -> Login.
+        $middleware->redirectGuestsTo(function (Request $request) {
+            return $request->session()->has(DatabaseConnectionService::SESSION_KEY)
+                ? route('login')
+                : route('db.index');
+        });
         $middleware->redirectUsersTo('/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

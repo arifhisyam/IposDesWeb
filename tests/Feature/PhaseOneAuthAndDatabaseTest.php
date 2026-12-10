@@ -22,6 +22,9 @@ class PhaseOneAuthAndDatabaseTest extends TestCase
 
     public function test_initial_visit_redirects_to_database_connection_before_login(): void
     {
+        $this->flushSession();
+
+        $this->get('/')->assertRedirect('/database-connection');
         $this->get('/login')->assertRedirect('/database-connection');
 
         $defaultProfile = DatabaseConnection::query()->where('name', 'dbkasir')->firstOrFail();
@@ -39,8 +42,44 @@ class PhaseOneAuthAndDatabaseTest extends TestCase
             );
     }
 
+    public function test_root_goes_to_login_after_database_selected(): void
+    {
+        $this->flushSession();
+
+        $defaultProfile = DatabaseConnection::query()->where('name', 'dbkasir')->firstOrFail();
+
+        $this->post('/database-connection/select', [
+            'connection_id' => $defaultProfile->id,
+        ])->assertRedirect('/login');
+
+        $this->get('/')->assertRedirect('/login');
+    }
+
+    public function test_login_post_is_blocked_until_database_selected(): void
+    {
+        $this->flushSession();
+
+        $this->post('/login', [
+            'username' => 'admin',
+            'password' => 'admin',
+        ])->assertRedirect('/database-connection');
+
+        $this->assertGuest();
+    }
+
+    public function test_authenticated_user_without_selected_database_is_sent_to_connection_form(): void
+    {
+        $admin = User::query()->where('username', 'admin')->firstOrFail();
+
+        $this->flushSession();
+
+        $this->actingAs($admin)->get('/')->assertRedirect('/database-connection');
+    }
+
     public function test_database_connection_page_and_test_endpoint(): void
     {
+        $this->flushSession();
+
         $this->get('/database-connection')
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page
@@ -66,6 +105,8 @@ class PhaseOneAuthAndDatabaseTest extends TestCase
 
     public function test_database_profile_selection_persists_in_session(): void
     {
+        $this->flushSession();
+
         $profile = DatabaseConnection::query()->create([
             'name' => 'db_cabang',
             'display_name' => 'db_cabang (Cabang)',
@@ -120,7 +161,7 @@ class PhaseOneAuthAndDatabaseTest extends TestCase
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
 
-        // After logout, active DB remains in session so user returns directly to /login
+        // Setelah logout, database aktif tetap di session sehingga kembali langsung ke /login
         $this->get('/login')
             ->assertStatus(200)
             ->assertInertia(fn (Assert $page) => $page->component('Auth/Login'));

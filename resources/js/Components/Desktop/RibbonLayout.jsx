@@ -41,6 +41,7 @@ const DEFAULT_RIBBON_TABS = [
                     { key: 'bank', label: 'Bank', icon: BITMAPS.emoney, perm: 'master.pendukung' },
                     { key: 'gudang', label: 'Dept/Gudang', icon: BITMAPS.home, perm: 'master.pendukung' },
                     { key: 'merek', label: 'Merek', icon: BITMAPS.merek, perm: 'master.pendukung' },
+                    { key: 'sandi', label: 'Sandi', icon: BITMAPS.info, perm: 'master.pendukung' },
                     { key: 'emoney', label: 'E-Money', icon: BITMAPS.emoney, perm: 'master.pendukung' },
                 ],
             },
@@ -137,6 +138,7 @@ const DEFAULT_RIBBON_TABS = [
                 title: 'Sistem',
                 items: [
                     { key: 'pengaturan-umum', label: 'Pengaturan Umum', icon: BITMAPS.pengaturan, large: true, perm: 'pengaturan.umum' },
+                    { key: 'nomor-master', label: 'Nomor Master', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.umum' },
                     { key: 'database', label: 'Koneksi Database', icon: BITMAPS.database, large: true },
                     { key: 'user', label: 'Daftar User', icon: BITMAPS.userSmall, perm: 'pengaturan.user' },
                     { key: 'logout', label: 'Logout User', icon: BITMAPS.logout },
@@ -187,17 +189,40 @@ export default function RibbonLayout({
         return Boolean(permissions[item.perm]?.view);
     };
 
+    const ROUTE_MAP = {
+        home: '/',
+        database: '/database-connection',
+        'daftar-item': '/master/item',
+        'item-baru': '/master/item/baru',
+        'kartu-stok': '/master/kartu-stok',
+        barcode: '/master/barcode',
+        datasheet: '/master/datasheet',
+        diskon: '/master/diskon',
+        satuan: '/master/satuan',
+        jenis: '/master/jenis',
+        merek: '/master/merek',
+        gudang: '/master/gudang',
+        bank: '/master/bank',
+        emoney: '/master/emoney',
+        wilayah: '/master/wilayah',
+        sandi: '/master/sandi',
+        'grup-pelanggan': '/master/grup-pelanggan',
+        supplier: '/master/supplier',
+        pelanggan: '/master/pelanggan',
+        sales: '/master/sales',
+        point: '/master/point-pelanggan',
+        'nomor-master': '/pengaturan/nomor-master',
+    };
+
     const handleItemClick = (item) => {
         if (onMenuSelect) {
             onMenuSelect(item.key, item);
             return;
         }
-        if (item.key === 'home') {
-            router.visit('/');
-        } else if (item.key === 'database') {
-            router.visit('/database-connection');
-        } else if (item.key === 'logout') {
+        if (item.key === 'logout') {
             router.post('/logout');
+        } else if (ROUTE_MAP[item.key]) {
+            router.visit(ROUTE_MAP[item.key]);
         } else {
             router.visit(`/modul/${item.key}`);
         }

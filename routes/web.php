@@ -8,6 +8,19 @@ use App\Http\Controllers\Master\ItemToolsController;
 use App\Http\Controllers\Master\RelationMasterController;
 use App\Http\Controllers\Master\SupportingMasterController;
 use App\Http\Controllers\Pengaturan\MasterNumberSettingController;
+use App\Http\Controllers\Pembelian\DebtPaymentController;
+use App\Http\Controllers\Pembelian\LookupController;
+use App\Http\Controllers\Pembelian\PriceHistoryController;
+use App\Http\Controllers\Pembelian\PurchaseController;
+use App\Http\Controllers\Pembelian\PurchaseOrderController;
+use App\Http\Controllers\Pembelian\PurchaseReturnController;
+use App\Http\Controllers\Penjualan\PosController;
+use App\Http\Controllers\Penjualan\ReceivablePaymentController;
+use App\Http\Controllers\Penjualan\SaleController;
+use App\Http\Controllers\Penjualan\SaleReturnController;
+use App\Http\Controllers\Penjualan\SalesExtraController;
+use App\Http\Controllers\Penjualan\SalesLookupController;
+use App\Http\Controllers\Penjualan\SalesOrderController;
 use Illuminate\Support\Facades\Route;
 
 // Koneksi Database (dapat diakses sebelum maupun sesudah login)
@@ -160,6 +173,119 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
             ->middleware('permission:master.diskon,edit')->name('diskon.update');
         Route::delete('/diskon/{periodDiscount}', [ItemToolsController::class, 'destroyDiscount'])
             ->middleware('permission:master.diskon,delete')->name('diskon.destroy');
+    });
+
+    // Fase 3A: Modul Pembelian
+    Route::prefix('pembelian')->name('pembelian.')->group(function () {
+        Route::prefix('lookup')->name('lookup.')->group(function () {
+            Route::get('/item', [LookupController::class, 'item'])->name('item');
+            Route::get('/po', [LookupController::class, 'poList'])->name('po');
+            Route::get('/po/{po}', [LookupController::class, 'poDetail'])->name('po.detail');
+            Route::get('/faktur', [LookupController::class, 'purchaseList'])->name('faktur');
+            Route::get('/faktur/{purchase}', [LookupController::class, 'purchaseDetail'])->name('faktur.detail');
+        });
+
+        // Pesanan Pembelian
+        Route::get('/po', [PurchaseOrderController::class, 'index'])->middleware('permission:pembelian.po,view')->name('po.index');
+        Route::get('/po/baru', [PurchaseOrderController::class, 'create'])->middleware('permission:pembelian.po,create')->name('po.create');
+        Route::post('/po', [PurchaseOrderController::class, 'store'])->middleware('permission:pembelian.po,create')->name('po.store');
+        Route::get('/po/{po}/edit', [PurchaseOrderController::class, 'edit'])->middleware('permission:pembelian.po,view')->name('po.edit');
+        Route::put('/po/{po}', [PurchaseOrderController::class, 'update'])->middleware('permission:pembelian.po,edit')->name('po.update');
+        Route::delete('/po/{po}', [PurchaseOrderController::class, 'destroy'])->middleware('permission:pembelian.po,delete')->name('po.destroy');
+        Route::get('/po/{po}/cetak', [PurchaseOrderController::class, 'print'])->middleware('permission:pembelian.po,print')->name('po.print');
+
+        // Transaksi Pembelian
+        Route::get('/beli', [PurchaseController::class, 'index'])->middleware('permission:pembelian.transaksi,view')->name('beli.index');
+        Route::get('/beli/baru', [PurchaseController::class, 'create'])->middleware('permission:pembelian.transaksi,create')->name('beli.create');
+        Route::post('/beli', [PurchaseController::class, 'store'])->middleware('permission:pembelian.transaksi,create')->name('beli.store');
+        Route::get('/beli/{purchase}/edit', [PurchaseController::class, 'edit'])->middleware('permission:pembelian.transaksi,view')->name('beli.edit');
+        Route::put('/beli/{purchase}', [PurchaseController::class, 'update'])->middleware('permission:pembelian.transaksi,edit')->name('beli.update');
+        Route::delete('/beli/{purchase}', [PurchaseController::class, 'destroy'])->middleware('permission:pembelian.transaksi,delete')->name('beli.destroy');
+        Route::get('/beli/{purchase}/cetak', [PurchaseController::class, 'print'])->middleware('permission:pembelian.transaksi,print')->name('beli.print');
+
+        // Retur Pembelian
+        Route::get('/retur', [PurchaseReturnController::class, 'index'])->middleware('permission:pembelian.retur,view')->name('retur.index');
+        Route::get('/retur/baru', [PurchaseReturnController::class, 'create'])->middleware('permission:pembelian.retur,create')->name('retur.create');
+        Route::post('/retur', [PurchaseReturnController::class, 'store'])->middleware('permission:pembelian.retur,create')->name('retur.store');
+        Route::get('/retur/{retur}/edit', [PurchaseReturnController::class, 'edit'])->middleware('permission:pembelian.retur,view')->name('retur.edit');
+        Route::put('/retur/{retur}', [PurchaseReturnController::class, 'update'])->middleware('permission:pembelian.retur,edit')->name('retur.update');
+        Route::delete('/retur/{retur}', [PurchaseReturnController::class, 'destroy'])->middleware('permission:pembelian.retur,delete')->name('retur.destroy');
+        Route::get('/retur/{retur}/cetak', [PurchaseReturnController::class, 'print'])->middleware('permission:pembelian.retur,print')->name('retur.print');
+
+        // History Harga Beli
+        Route::get('/history-harga', [PriceHistoryController::class, 'index'])->middleware('permission:pembelian.history_harga,view')->name('history.index');
+
+        // Pembayaran Hutang & Status BG/Cek
+        Route::get('/hutang', [DebtPaymentController::class, 'index'])->middleware('permission:pembelian.bayar_hutang,view')->name('hutang.index');
+        Route::get('/hutang/baru', [DebtPaymentController::class, 'create'])->middleware('permission:pembelian.bayar_hutang,create')->name('hutang.create');
+        Route::post('/hutang', [DebtPaymentController::class, 'store'])->middleware('permission:pembelian.bayar_hutang,create')->name('hutang.store');
+        Route::get('/hutang/{payment}/edit', [DebtPaymentController::class, 'edit'])->middleware('permission:pembelian.bayar_hutang,view')->name('hutang.edit');
+        Route::put('/hutang/{payment}', [DebtPaymentController::class, 'update'])->middleware('permission:pembelian.bayar_hutang,edit')->name('hutang.update');
+        Route::delete('/hutang/{payment}', [DebtPaymentController::class, 'destroy'])->middleware('permission:pembelian.bayar_hutang,delete')->name('hutang.destroy');
+        Route::get('/hutang/{payment}/cetak', [DebtPaymentController::class, 'print'])->middleware('permission:pembelian.bayar_hutang,print')->name('hutang.print');
+        Route::get('/status-bg', [DebtPaymentController::class, 'bgStatus'])->middleware('permission:pembelian.bayar_hutang,view')->name('bg.index');
+        Route::put('/status-bg/{payment}', [DebtPaymentController::class, 'updateBgStatus'])->middleware('permission:pembelian.bayar_hutang,edit')->name('bg.update');
+    });
+
+    // Fase 3B: Modul Penjualan & Kasir POS
+    Route::prefix('penjualan')->name('penjualan.')->group(function () {
+        Route::prefix('lookup')->name('lookup.')->group(function () {
+            Route::get('/item', [SalesLookupController::class, 'item'])->name('item');
+            Route::get('/so', [SalesLookupController::class, 'soList'])->name('so');
+            Route::get('/so/{so}', [SalesLookupController::class, 'soDetail'])->name('so.detail');
+            Route::get('/faktur', [SalesLookupController::class, 'saleList'])->name('faktur');
+            Route::get('/faktur/{sale}', [SalesLookupController::class, 'saleDetail'])->name('faktur.detail');
+        });
+
+        // Pesanan Penjualan (SO)
+        Route::get('/so', [SalesOrderController::class, 'index'])->middleware('permission:penjualan.so,view')->name('so.index');
+        Route::get('/so/baru', [SalesOrderController::class, 'create'])->middleware('permission:penjualan.so,create')->name('so.create');
+        Route::post('/so', [SalesOrderController::class, 'store'])->middleware('permission:penjualan.so,create')->name('so.store');
+        Route::get('/so/{so}/edit', [SalesOrderController::class, 'edit'])->middleware('permission:penjualan.so,view')->name('so.edit');
+        Route::put('/so/{so}', [SalesOrderController::class, 'update'])->middleware('permission:penjualan.so,edit')->name('so.update');
+        Route::delete('/so/{so}', [SalesOrderController::class, 'destroy'])->middleware('permission:penjualan.so,delete')->name('so.destroy');
+        Route::get('/so/{so}/cetak', [SalesOrderController::class, 'print'])->middleware('permission:penjualan.so,print')->name('so.print');
+
+        // Penjualan Back Office
+        Route::get('/jual', [SaleController::class, 'index'])->middleware('permission:penjualan.transaksi,view')->name('jual.index');
+        Route::get('/jual/baru', [SaleController::class, 'create'])->middleware('permission:penjualan.transaksi,create')->name('jual.create');
+        Route::post('/jual', [SaleController::class, 'store'])->middleware('permission:penjualan.transaksi,create')->name('jual.store');
+        Route::get('/jual/{sale}/edit', [SaleController::class, 'edit'])->middleware('permission:penjualan.transaksi,view')->name('jual.edit');
+        Route::put('/jual/{sale}', [SaleController::class, 'update'])->middleware('permission:penjualan.transaksi,edit')->name('jual.update');
+        Route::delete('/jual/{sale}', [SaleController::class, 'destroy'])->middleware('permission:penjualan.transaksi,delete')->name('jual.destroy');
+        Route::get('/jual/{sale}/cetak', [SaleController::class, 'print'])->middleware('permission:penjualan.transaksi,print')->name('jual.print');
+
+        // Kasir POS
+        Route::get('/kasir', [PosController::class, 'index'])->middleware('permission:penjualan.kasir,view')->name('kasir.index');
+        Route::get('/kasir/terminal', [PosController::class, 'terminal'])->middleware('permission:penjualan.kasir,create')->name('kasir.terminal');
+        Route::post('/kasir', [PosController::class, 'store'])->middleware('permission:penjualan.kasir,create')->name('kasir.store');
+        Route::get('/kasir/{sale}/struk', [PosController::class, 'receipt'])->middleware('permission:penjualan.kasir,print')->name('kasir.receipt');
+
+        // Retur Penjualan
+        Route::get('/retur', [SaleReturnController::class, 'index'])->middleware('permission:penjualan.retur,view')->name('retur.index');
+        Route::get('/retur/baru', [SaleReturnController::class, 'create'])->middleware('permission:penjualan.retur,create')->name('retur.create');
+        Route::post('/retur', [SaleReturnController::class, 'store'])->middleware('permission:penjualan.retur,create')->name('retur.store');
+        Route::get('/retur/{retur}/edit', [SaleReturnController::class, 'edit'])->middleware('permission:penjualan.retur,view')->name('retur.edit');
+        Route::put('/retur/{retur}', [SaleReturnController::class, 'update'])->middleware('permission:penjualan.retur,edit')->name('retur.update');
+        Route::delete('/retur/{retur}', [SaleReturnController::class, 'destroy'])->middleware('permission:penjualan.retur,delete')->name('retur.destroy');
+        Route::get('/retur/{retur}/cetak', [SaleReturnController::class, 'print'])->middleware('permission:penjualan.retur,print')->name('retur.print');
+
+        // Pembayaran Piutang & Status BG/Cek
+        Route::get('/piutang', [ReceivablePaymentController::class, 'index'])->middleware('permission:penjualan.bayar_piutang,view')->name('piutang.index');
+        Route::get('/piutang/baru', [ReceivablePaymentController::class, 'create'])->middleware('permission:penjualan.bayar_piutang,create')->name('piutang.create');
+        Route::post('/piutang', [ReceivablePaymentController::class, 'store'])->middleware('permission:penjualan.bayar_piutang,create')->name('piutang.store');
+        Route::get('/piutang/{payment}/edit', [ReceivablePaymentController::class, 'edit'])->middleware('permission:penjualan.bayar_piutang,view')->name('piutang.edit');
+        Route::put('/piutang/{payment}', [ReceivablePaymentController::class, 'update'])->middleware('permission:penjualan.bayar_piutang,edit')->name('piutang.update');
+        Route::delete('/piutang/{payment}', [ReceivablePaymentController::class, 'destroy'])->middleware('permission:penjualan.bayar_piutang,delete')->name('piutang.destroy');
+        Route::get('/piutang/{payment}/cetak', [ReceivablePaymentController::class, 'print'])->middleware('permission:penjualan.bayar_piutang,print')->name('piutang.print');
+        Route::get('/status-bg', [ReceivablePaymentController::class, 'bgStatus'])->middleware('permission:penjualan.bayar_piutang,view')->name('bg.index');
+        Route::put('/status-bg/{payment}', [ReceivablePaymentController::class, 'updateBgStatus'])->middleware('permission:penjualan.bayar_piutang,edit')->name('bg.update');
+
+        // History Harga Jual, Point Transaksi, Faktur Pajak Keluaran
+        Route::get('/history-harga', [SalesExtraController::class, 'priceHistory'])->middleware('permission:penjualan.history_harga,view')->name('history.index');
+        Route::get('/point', [SalesExtraController::class, 'points'])->middleware('permission:penjualan.point,view')->name('point.index');
+        Route::get('/faktur-pajak', [SalesExtraController::class, 'taxExport'])->middleware('permission:penjualan.transaksi,view')->name('tax.index');
+        Route::get('/faktur-pajak/csv', [SalesExtraController::class, 'downloadTaxCsv'])->middleware('permission:penjualan.transaksi,view')->name('tax.csv');
     });
 
     // Fase 2A: Pengaturan Nomor Master

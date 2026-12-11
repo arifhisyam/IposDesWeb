@@ -52,13 +52,26 @@ const DEFAULT_RIBBON_TABS = [
         label: 'Pembelian',
         groups: [
             {
-                title: 'Transaksi Pembelian',
+                title: 'Pesanan',
+                items: [{ key: 'po', label: 'Pesanan Pembelian', icon: BITMAPS.pembelian, large: true, perm: 'pembelian.po' }],
+            },
+            {
+                title: 'Pembelian',
                 items: [
-                    { key: 'po', label: 'Pesanan Pembelian', icon: BITMAPS.pembelian, large: true, perm: 'pembelian.po' },
                     { key: 'beli', label: 'Daftar Pembelian', icon: BITMAPS.pembelian, large: true, perm: 'pembelian.transaksi' },
-                    { key: 'retur-beli', label: 'Retur Beli', icon: BITMAPS.kembali, perm: 'pembelian.retur' },
-                    { key: 'bayar-hutang', label: 'Bayar Hutang', icon: BITMAPS.info, perm: 'pembelian.bayar_hutang' },
+                    { key: 'history-harga', label: 'History Harga Beli', icon: BITMAPS.history ?? BITMAPS.kartuStok, large: true, perm: 'pembelian.history_harga' },
                 ],
+            },
+            {
+                title: 'Bayar Hutang',
+                items: [
+                    { key: 'bayar-hutang', label: 'Daftar Pembayaran', icon: BITMAPS.info, large: true, perm: 'pembelian.bayar_hutang' },
+                    { key: 'status-bg', label: 'Status Lunas BG/Cek', icon: BITMAPS.statusBg ?? BITMAPS.info, large: true, perm: 'pembelian.bayar_hutang' },
+                ],
+            },
+            {
+                title: 'Retur',
+                items: [{ key: 'retur-beli', label: 'Retur Pembelian', icon: BITMAPS.kembali, large: true, perm: 'pembelian.retur' }],
             },
         ],
     },
@@ -67,13 +80,30 @@ const DEFAULT_RIBBON_TABS = [
         label: 'Penjualan',
         groups: [
             {
-                title: 'Transaksi Penjualan',
+                title: 'Pesanan',
+                items: [{ key: 'so', label: 'Pesanan Penjualan', icon: BITMAPS.penjualan, large: true, perm: 'penjualan.so' }],
+            },
+            {
+                title: 'Penjualan',
                 items: [
-                    { key: 'so', label: 'Pesanan Jual', icon: BITMAPS.penjualan, large: true, perm: 'penjualan.so' },
                     { key: 'jual', label: 'Daftar Penjualan', icon: BITMAPS.penjualan, large: true, perm: 'penjualan.transaksi' },
-                    { key: 'kasir', label: 'Kasir (POS)', icon: BITMAPS.kasir, large: true, perm: 'penjualan.kasir' },
-                    { key: 'retur-jual', label: 'Retur Jual', icon: BITMAPS.kembali, perm: 'penjualan.retur' },
-                    { key: 'bayar-piutang', label: 'Bayar Piutang', icon: BITMAPS.info, perm: 'penjualan.bayar_piutang' },
+                    { key: 'kasir', label: 'Penjualan Kasir', icon: BITMAPS.kasir, large: true, perm: 'penjualan.kasir' },
+                    { key: 'history-harga-jual', label: 'History Harga Jual', icon: BITMAPS.history ?? BITMAPS.kartuStok, large: true, perm: 'penjualan.history_harga' },
+                ],
+            },
+            {
+                title: 'Bayar Piutang',
+                items: [
+                    { key: 'bayar-piutang', label: 'Daftar Pembayaran', icon: BITMAPS.info, large: true, perm: 'penjualan.bayar_piutang' },
+                    { key: 'status-bg-piutang', label: 'Status Lunas BG/Cek', icon: BITMAPS.statusBg ?? BITMAPS.info, large: true, perm: 'penjualan.bayar_piutang' },
+                ],
+            },
+            {
+                title: 'Retur & Point',
+                items: [
+                    { key: 'retur-jual', label: 'Retur Penjualan', icon: BITMAPS.kembali, large: true, perm: 'penjualan.retur' },
+                    { key: 'point-transaksi', label: 'Point Penjualan', icon: BITMAPS.pointPelanggan, large: true, perm: 'penjualan.point' },
+                    { key: 'faktur-pajak', label: 'Ekspor CSV Pajak', icon: BITMAPS.datasheet, large: true, perm: 'penjualan.transaksi' },
                 ],
             },
         ],
@@ -212,6 +242,21 @@ export default function RibbonLayout({
         sales: '/master/sales',
         point: '/master/point-pelanggan',
         'nomor-master': '/pengaturan/nomor-master',
+        po: '/pembelian/po',
+        beli: '/pembelian/beli',
+        'retur-beli': '/pembelian/retur',
+        'history-harga': '/pembelian/history-harga',
+        'bayar-hutang': '/pembelian/hutang',
+        'status-bg': '/pembelian/status-bg',
+        so: '/penjualan/so',
+        jual: '/penjualan/jual',
+        kasir: '/penjualan/kasir',
+        'history-harga-jual': '/penjualan/history-harga',
+        'bayar-piutang': '/penjualan/piutang',
+        'status-bg-piutang': '/penjualan/status-bg',
+        'retur-jual': '/penjualan/retur',
+        'point-transaksi': '/penjualan/point',
+        'faktur-pajak': '/penjualan/faktur-pajak',
     };
 
     const handleItemClick = (item) => {

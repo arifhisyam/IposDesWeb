@@ -1,0 +1,19 @@
+import React from 'react';
+import ListShell from '../../Pembelian/Shared/ListShell';
+import { rp } from '../../Pembelian/Shared/money';
+
+export default function PiutangIndex({ rows, filters }) {
+    const cols = [
+        { key: 'no_transaksi', label: 'No Transaksi' },
+        { key: 'tanggal', label: 'Tanggal' },
+        { key: 'cara_bayar', label: 'Cara Bayar' },
+        { key: 'kd', label: 'Kd Pelanggan', render: (r) => r.customer?.kode },
+        { key: 'nama', label: 'Nama', render: (r) => r.customer?.nama },
+        { key: 'status', label: 'Status' },
+        { key: 'keterangan', label: 'Keterangan' },
+        { key: 'total', label: 'Total', className: 'text-right font-medium', render: (r) => rp(r.total) },
+        { key: 'u1', label: 'User Buat', render: (r) => r.creator?.username || '-' },
+    ];
+
+    return <ListShell title="Daftar Pembayaran Piutang" basePath="/penjualan/piutang" ribbonTab="penjualan" rows={rows} columns={cols} filters={filters} warehouses={[]} sortOptions={['tanggal', 'no_transaksi', 'total']} permKey="penjualan.bayar_piutang" />;
+}

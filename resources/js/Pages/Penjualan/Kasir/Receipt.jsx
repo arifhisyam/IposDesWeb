@@ -6,8 +6,12 @@ import { loadReceiptSettings, metodeLabel, saveReceiptSettings } from './posShar
 const qty = (v) => rp(v).replace(/,00$/, '');
 
 /** Struk thermal 58mm / 80mm - siap cetak lewat window.print() (ukuran kertas diatur oleh @page). */
-export default function KasirReceipt({ doc, toko, auto = false }) {
-    const [set, setSet] = useState(() => loadReceiptSettings());
+export default function KasirReceipt({ doc, toko, auto = false, printer = null }) {
+    // Pengaturan Mini Printer & Kasir (server) menjadi acuan; pilihan lokal hanya menimpa tampilan sementara.
+    const [set, setSet] = useState(() => ({
+        ...loadReceiptSettings(),
+        ...(printer ? { lebar: printer.lebar, footer: printer.footer || '', catatan: printer.catatan || '' } : {}),
+    }));
     const w = set.lebar === 80 ? 72 : 48; // lebar area cetak (mm)
     const fs = set.lebar === 80 ? 12 : 11;
 
@@ -55,10 +59,13 @@ export default function KasirReceipt({ doc, toko, auto = false }) {
                 <button type="button" onClick={() => router.visit('/penjualan/kasir')} className="rounded border border-[#94a3b8] bg-white px-3 py-1.5">Daftar Kasir [Esc]</button>
             </div>
 
-            <div className="mx-auto bg-white p-[3mm] font-mono leading-snug text-black shadow print:shadow-none" style={{ width: `${w + 6}mm`, fontSize: `${fs}px` }}>
+            {Array.from({ length: Math.max(1, printer?.copies || 1) }).map((_, copyNo) => (
+            <div key={copyNo} className="mx-auto mb-3 bg-white p-[3mm] font-mono leading-snug text-black shadow print:shadow-none" style={{ width: `${w + 6}mm`, fontSize: `${fs}px` }}>
                 <div className="text-center">
+                    {printer?.logo && <img src={printer.logo} alt="" className="mx-auto mb-1 max-h-[24mm] max-w-full object-contain" />}
                     <div className="text-[1.15em] font-bold">{toko || 'iPos Web 4.0'}</div>
-                    <div>STRUK PENJUALAN</div>
+                    {printer?.header && <div>{printer.header}</div>}
+                    <div>STRUK PENJUALAN{copyNo > 0 ? ` (SALINAN ${copyNo})` : ''}</div>
                 </div>
                 <Line />
                 <Row l="No" r={doc.no_transaksi} />
@@ -102,6 +109,8 @@ export default function KasirReceipt({ doc, toko, auto = false }) {
                 {set.footer && <div className="mt-1 text-center font-semibold">{set.footer}</div>}
                 <div className="mt-2 text-center text-[0.8em]">{doc.komputer ? `${doc.komputer} • ` : ''}{new Date().toLocaleString('id-ID')}</div>
             </div>
+            ))}
+            {Array.from({ length: Math.max(0, printer?.barisKosong || 0) }).map((_, i) => <div key={`b${i}`} className="h-[1em] print:block hidden" />)}
         </div>
     );
 }

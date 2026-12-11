@@ -61,6 +61,29 @@ class AppSettingService
         'background_path' => null,
         // System
         'excel_driver' => 'jet',
+        // Mini Printer & Kasir (Fase 8B)
+        'printer_lebar' => '80',
+        'printer_header' => '',
+        'printer_footer' => 'Terima kasih atas kunjungan Anda',
+        'printer_catatan' => 'Barang yang telah dibeli tidak dapat dikembalikan kecuali ada perjanjian',
+        'printer_auto_cut' => false,
+        'printer_cashdrawer' => false,
+        'printer_cashdrawer_pin' => 'pin2',
+        'printer_copies' => 1,
+        'printer_baris_kosong' => 5,
+        'printer_reset_kasir' => true,
+        'printer_kasir_default' => 1,
+        'printer_label_pembulatan' => 'Pembulatan',
+        'printer_opsi_pelanggan' => 'tidak',
+        'printer_logo_path' => null,
+        'printer_logo_ratio' => 300,
+        // Customer Display (pesan)
+        'display_welcome_1' => 'Selamat Berbelanja',
+        'display_welcome_2' => 'Di Toko Kami',
+        'display_thanks_1' => 'Terima Kasih',
+        'display_thanks_2' => 'Atas Kunjungan Anda',
+        // Tema sistem
+        'tema_default' => 'classic_blue',
     ];
 
     private const ENUMS = [
@@ -80,7 +103,13 @@ class AppSettingService
         'background_mode' => ['default', 'preset', 'upload'],
         'background_preset' => ['biru', 'silver', 'gelap', 'hijau'],
         'excel_driver' => ['jet', 'ace'],
+        'printer_lebar' => ['58', '80'],
+        'printer_cashdrawer_pin' => ['pin2', 'pin5'],
+        'printer_opsi_pelanggan' => ['tidak', 'pelanggan', 'sales', 'keduanya'],
+        'tema_default' => ['classic_blue', 'silver', 'dark'],
     ];
+
+    public const THEMES = ['classic_blue' => 'Classic Blue', 'silver' => 'Silver', 'dark' => 'Dark / Pro'];
 
     /** @var ?array<string,mixed> */
     private ?array $loaded = null;

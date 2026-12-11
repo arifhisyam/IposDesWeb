@@ -22,6 +22,7 @@ class DatabaseConnectionController extends Controller
             'profiles' => $this->dbService->listProfiles(),
             'activeConnection' => $this->dbService->activeProfile($request),
             'isAuthenticated' => (bool) $request->user(),
+            'canDelete' => (bool) $request->user()?->hasPermission('pengaturan.database', 'delete'),
             'hasSelectedDb' => $request->session()->has(DatabaseConnectionService::SESSION_KEY),
         ]);
     }
@@ -93,6 +94,9 @@ class DatabaseConnectionController extends Controller
 
     public function createDatabase(Request $request): RedirectResponse
     {
+        // Sebelum login dibutuhkan untuk bootstrap; setelah login wajib berizin Pengaturan Database.
+        abort_if($request->user() && ! $request->user()->hasPermission('pengaturan.database', 'create'), 403, 'Anda tidak memiliki hak akses untuk fitur ini.');
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'min:2', 'max:60', 'regex:/^[a-zA-Z0-9_-]+$/'],
             'host' => ['nullable', 'string', 'max:120'],
@@ -108,6 +112,16 @@ class DatabaseConnectionController extends Controller
         $this->dbService->selectProfile($request, $profile);
 
         return back()->with('success', "Database baru '{$profile->name}' berhasil dibuat.");
+    }
+
+    public function destroy(Request $request, DatabaseConnection $profile): RedirectResponse
+    {
+        $request->validate(['confirm_name' => ['required', 'in:'.$profile->name]], ['confirm_name.in' => 'Ketik nama database persis sama untuk mengonfirmasi penghapusan.']);
+        $active = $this->dbService->activeProfile($request)['name'] ?? null;
+        $name = $profile->name;
+        $file = $this->dbService->deleteProfile($profile, $active);
+
+        return back()->with('success', "Database '{$name}' berhasil dihapus".($file ? ' beserta file-nya.' : '.'));
     }
 
     public function select(Request $request): RedirectResponse

@@ -63,3 +63,20 @@
         border-bottom: 1px solid #b6c4d4;
     }
 }
+
+/* Pilihan Tema (Fase 8B): diterapkan lewat atribut data-theme pada root RibbonLayout. Classic Blue = tampilan bawaan. */
+@layer utilities {
+    [data-theme='silver'] {
+        filter: grayscale(0.85) brightness(1.03);
+    }
+
+    [data-theme='dark'] {
+        filter: invert(0.9) hue-rotate(180deg) contrast(0.95);
+        background-color: #111;
+    }
+
+    [data-theme='dark'] img,
+    [data-theme='dark'] canvas {
+        filter: invert(1) hue-rotate(180deg);
+    }
+}

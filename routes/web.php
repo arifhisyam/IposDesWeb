@@ -17,7 +17,11 @@ use App\Http\Controllers\Master\RelationMasterController;
 use App\Http\Controllers\Master\SupportingMasterController;
 use App\Http\Controllers\Pengaturan\AccessGroupController;
 use App\Http\Controllers\Pengaturan\CompanyController;
+use App\Http\Controllers\Pengaturan\BackupController;
+use App\Http\Controllers\Pengaturan\ExportController;
 use App\Http\Controllers\Pengaturan\GeneralSettingController;
+use App\Http\Controllers\Pengaturan\HardwareController;
+use App\Http\Controllers\Pengaturan\ImportController;
 use App\Http\Controllers\Pengaturan\MasterNumberSettingController;
 use App\Http\Controllers\Pengaturan\NumberFormatController;
 use App\Http\Controllers\Pengaturan\UserController;
@@ -55,6 +59,10 @@ Route::middleware(['db.selected', 'guest'])->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
 });
+
+// Hapus database (Fase 8B): hanya user berizin, dikonfirmasi dengan mengetik nama database
+Route::delete('/database-connection/{profile}', [DatabaseConnectionController::class, 'destroy'])
+    ->middleware(['db.selected', 'auth', 'active', 'permission:pengaturan.database,delete'])->name('db.destroy');
 
 // Authenticated Application Shell (wajib sudah memilih database)
 Route::middleware(['db.selected', 'auth', 'active'])->group(function () {
@@ -464,5 +472,39 @@ Route::middleware(['db.selected', 'auth', 'active'])->group(function () {
         Route::get('/nomor-transaksi', [NumberFormatController::class, 'index'])->middleware('permission:pengaturan.nomor,view')->name('nomor-transaksi.index');
         Route::put('/nomor-transaksi', [NumberFormatController::class, 'update'])->middleware('permission:pengaturan.nomor,edit')->name('nomor-transaksi.update');
         Route::post('/nomor-transaksi/reset', [NumberFormatController::class, 'reset'])->middleware('permission:pengaturan.nomor,edit')->name('nomor-transaksi.reset');
+
+        // Fase 8B: Mini Printer & Kasir, Customer Display
+        Route::get('/mini-printer', [HardwareController::class, 'printer'])->middleware('permission:pengaturan.hardware,view')->name('printer.edit');
+        Route::post('/mini-printer', [HardwareController::class, 'savePrinter'])->middleware('permission:pengaturan.hardware,edit')->name('printer.update');
+        Route::get('/customer-display', [HardwareController::class, 'display'])->middleware('permission:pengaturan.hardware,view')->name('display.index');
+        Route::post('/customer-display', [HardwareController::class, 'storeDisplay'])->middleware('permission:pengaturan.hardware,create')->name('display.store');
+        Route::post('/customer-display/pesan', [HardwareController::class, 'saveMessages'])->middleware('permission:pengaturan.hardware,edit')->name('display.messages');
+        Route::put('/customer-display/{display}', [HardwareController::class, 'updateDisplay'])->middleware('permission:pengaturan.hardware,edit')->name('display.update');
+        Route::post('/customer-display/{display}/aktif', [HardwareController::class, 'activateDisplay'])->middleware('permission:pengaturan.hardware,edit')->name('display.activate');
+        Route::delete('/customer-display/{display}', [HardwareController::class, 'destroyDisplay'])->middleware('permission:pengaturan.hardware,delete')->name('display.destroy');
+
+        // Fase 8B: Tema (tema pribadi untuk semua user; tema sistem butuh izin hardware) dan Informasi
+        Route::get('/tema', [HardwareController::class, 'theme'])->name('tema.index');
+        Route::post('/tema', [HardwareController::class, 'saveUserTheme'])->name('tema.user');
+        Route::post('/tema/sistem', [HardwareController::class, 'saveSystemTheme'])->middleware('permission:pengaturan.hardware,edit')->name('tema.sistem');
+        Route::get('/tentang', [HardwareController::class, 'about'])->name('tentang');
+
+        // Fase 8B: Import / Export
+        Route::middleware('permission:pengaturan.import,view')->group(function () {
+            Route::get('/import-lama', [ImportController::class, 'legacy'])->name('import.lama');
+            Route::get('/import/{entity}', [ImportController::class, 'show'])->where('entity', 'item|supplier|pelanggan')->name('import.show');
+            Route::get('/import/{entity}/contoh', [ImportController::class, 'template'])->where('entity', 'item|supplier|pelanggan|saldo_hutang|saldo_piutang')->name('import.template');
+            Route::post('/import-preview', [ImportController::class, 'preview'])->name('import.preview');
+            Route::post('/import-batal', [ImportController::class, 'cancel'])->name('import.cancel');
+        });
+        Route::post('/import-commit', [ImportController::class, 'commit'])->middleware('permission:pengaturan.import,create')->name('import.commit');
+        Route::get('/export/item', [ExportController::class, 'item'])->middleware('permission:pengaturan.export,view')->name('export.item');
+        Route::get('/export/item/unduh', [ExportController::class, 'download'])->middleware('permission:pengaturan.export,view')->name('export.download');
+
+        // Fase 8B: Backup & Restore
+        Route::get('/backup', [BackupController::class, 'backup'])->middleware('permission:pengaturan.backup,view')->name('backup.index');
+        Route::get('/backup/unduh', [BackupController::class, 'download'])->middleware('permission:pengaturan.backup,view')->name('backup.download');
+        Route::get('/restore', [BackupController::class, 'restorePage'])->middleware('permission:pengaturan.restore,view')->name('restore.index');
+        Route::post('/restore', [BackupController::class, 'restore'])->middleware('permission:pengaturan.restore,edit')->name('restore.run');
     });
 });

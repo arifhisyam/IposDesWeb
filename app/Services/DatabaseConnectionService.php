@@ -204,6 +204,37 @@ class DatabaseConnectionService
     }
 
     /**
+     * Hapus profil koneksi. Profil bawaan/aktif tidak boleh dihapus; file SQLite hanya ikut dihapus bila berada
+     * di database/profiles (file di luar folder itu tidak pernah disentuh).
+     *
+     * @return bool true bila file database ikut dihapus
+     */
+    public function deleteProfile(DatabaseConnection $profile, ?string $activeName = null): bool
+    {
+        $fail = fn (string $m) => throw \Illuminate\Validation\ValidationException::withMessages(['profile' => $m]);
+        if ($profile->is_default) {
+            $fail('Database bawaan tidak dapat dihapus.');
+        }
+        if ($activeName !== null && $profile->name === $activeName) {
+            $fail('Database yang sedang aktif tidak dapat dihapus. Pindah ke database lain terlebih dahulu.');
+        }
+        $current = config('database.connections.'.config('database.default').'.database');
+        if ($profile->driver === 'sqlite' && $current && realpath((string) $current) !== false && realpath((string) $current) === realpath($profile->database)) {
+            $fail('Database ini sedang dipakai aplikasi dan tidak dapat dihapus.');
+        }
+
+        $removedFile = false;
+        $root = realpath(database_path('profiles'));
+        $real = $profile->driver === 'sqlite' ? realpath($profile->database) : false;
+        if ($root && $real && str_starts_with($real, $root.DIRECTORY_SEPARATOR) && File::isFile($real)) {
+            $removedFile = File::delete($real);
+        }
+        $profile->delete();
+
+        return $removedFile;
+    }
+
+    /**
      * Store the selected database connection profile in the current session.
      */
     public function selectProfile(Request $request, DatabaseConnection $profile): void

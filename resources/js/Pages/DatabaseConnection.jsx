@@ -8,6 +8,7 @@ export default function DatabaseConnection({
     activeConnection = {},
     isAuthenticated = false,
     hasSelectedDb = false,
+    canDelete = false,
 }) {
     const [hostInput, setHostInput] = useState(activeConnection.host || '127.0.0.1');
     const [selectedId, setSelectedId] = useState(activeConnection.id || profiles[0]?.id || null);
@@ -18,6 +19,9 @@ export default function DatabaseConnection({
 
     const [showCreateModal, setShowCreateModal] = useState(false);
     const [showServerModal, setShowServerModal] = useState(false);
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deleteName, setDeleteName] = useState('');
+    const [deleteError, setDeleteError] = useState('');
 
     const createForm = useForm({
         name: '',
@@ -108,6 +112,25 @@ export default function DatabaseConnection({
             return;
         }
         router.post('/database-connection/select', { connection_id: selectedId });
+    };
+
+    const handleDeleteDatabase = (e) => {
+        e.preventDefault();
+        setDeleteError('');
+        router.delete(`/database-connection/${selectedId}`, {
+            data: { confirm_name: deleteName },
+            preserveScroll: true,
+            onSuccess: (page) => {
+                setShowDeleteModal(false);
+                setDeleteName('');
+                if (page.props?.profiles) {
+                    setProfileList(page.props.profiles);
+                    setSelectedId(page.props.profiles[0]?.id || null);
+                }
+                setFeedback({ ok: true, message: page.props?.flash?.success || 'Database dihapus.' });
+            },
+            onError: (errs) => setDeleteError(Object.values(errs)[0] || 'Gagal menghapus database.'),
+        });
     };
 
     const handleCreateDatabaseSubmit = (e) => {
@@ -319,6 +342,16 @@ export default function DatabaseConnection({
                             </button>
 
                             <div className="flex items-center gap-2">
+                                {canDelete && (
+                                    <button
+                                        type="button"
+                                        disabled={!selectedProfile}
+                                        onClick={() => { setDeleteName(''); setDeleteError(''); setShowDeleteModal(true); }}
+                                        className="win-btn flex h-[32px] min-w-[90px] items-center justify-center gap-1.5 rounded-[2px] px-3 text-[12px] text-[#991b1b]"
+                                    >
+                                        <span>Hapus</span>
+                                    </button>
+                                )}
                                 <button
                                     type="button"
                                     onClick={handleSelectDatabase}
@@ -351,6 +384,19 @@ export default function DatabaseConnection({
                     </div>
                 </div>
             </div>
+
+            <DesktopModal open={showDeleteModal} onClose={() => setShowDeleteModal(false)} title="Hapus Database" widthClass="w-[420px]">
+                <form onSubmit={handleDeleteDatabase} className="space-y-2 p-3 text-[12px]">
+                    <p className="font-semibold text-[#991b1b]">Database &quot;{selectedProfile?.name}&quot; beserta seluruh datanya akan dihapus permanen dan tidak dapat dikembalikan.</p>
+                    <p>Ketik nama database untuk konfirmasi:</p>
+                    <input className="win-input h-[24px] w-full px-1" value={deleteName} onChange={(e) => setDeleteName(e.target.value)} />
+                    {deleteError && <div className="text-[11px] text-[#b91c1c]">{deleteError}</div>}
+                    <div className="flex justify-end gap-2">
+                        <button type="submit" disabled={deleteName !== selectedProfile?.name} className="win-btn h-[26px] rounded-[2px] px-4">Hapus</button>
+                        <button type="button" onClick={() => setShowDeleteModal(false)} className="win-btn h-[26px] rounded-[2px] px-4">Batal</button>
+                    </div>
+                </form>
+            </DesktopModal>
 
             {/* Bottom Status Bar */}
             <div className="flex h-6 items-center border-t border-[#c4ceda] bg-[#eef2f6] px-2.5 text-[11px] text-[#334155]">

@@ -101,6 +101,21 @@ class PosController extends Controller
         return back()->with('success', "Transaksi Kasir {$no} dihapus.");
     }
 
+    /** Pengaturan Mini Printer & Kasir (Fase 8B) untuk struk. */
+    private function printerSettings(): array
+    {
+        $s = app(\App\Services\AppSettingService::class);
+        $path = $s->get('printer_logo_path');
+
+        return [
+            'lebar' => (int) $s->get('printer_lebar'), 'header' => $s->get('printer_header'), 'footer' => $s->get('printer_footer'),
+            'catatan' => $s->get('printer_catatan'), 'copies' => (int) $s->get('printer_copies'), 'autoCut' => (bool) $s->get('printer_auto_cut'),
+            'cashdrawer' => (bool) $s->get('printer_cashdrawer'), 'barisKosong' => (int) $s->get('printer_baris_kosong'),
+            'labelPembulatan' => $s->get('printer_label_pembulatan'),
+            'logo' => $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null,
+        ];
+    }
+
     public function receipt(Request $r, Sale $sale)
     {
         return Inertia::render('Penjualan/Kasir/Receipt', [
@@ -109,7 +124,8 @@ class PosController extends Controller
                 'warehouse', 'creator:id,username', 'items.item:id,kode,nama', 'items.unit:id,kode',
                 'payments.bank:id,kode,nama_bank', 'payments.eMoney:id,kode',
             ),
-            'toko' => config('app.name'),
+            'toko' => \App\Models\CompanyProfile::current()->letterhead()['nama'],
+            'printer' => $this->printerSettings(),
             'auto' => $r->boolean('auto'),
         ]);
     }

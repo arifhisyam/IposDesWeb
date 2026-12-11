@@ -313,6 +313,27 @@ const DEFAULT_RIBBON_TABS = [
                     { key: 'periode', label: 'Periode Transaksi', icon: BITMAPS.pengaturan, perm: 'pengaturan.periode' },
                     { key: 'nomor-transaksi', label: 'Nomor Transaksi', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.nomor' },
                     { key: 'nomor-master', label: 'Nomor Master', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.umum' },
+                    { key: 'mini-printer', label: 'Mini Printer', icon: BITMAPS.cetak, perm: 'pengaturan.hardware' },
+                    { key: 'customer-display', label: 'Customer Display', icon: BITMAPS.monitor, perm: 'pengaturan.hardware' },
+                    { key: 'tema', label: 'Tema', icon: BITMAPS.pengaturan },
+                    { key: 'tentang', label: 'Informasi', icon: BITMAPS.info },
+                ],
+            },
+            {
+                title: 'Import & Export',
+                items: [
+                    { key: 'import-item', label: 'Import Item', icon: BITMAPS.excel, large: true, perm: 'pengaturan.import' },
+                    { key: 'import-supplier', label: 'Import Supplier', icon: BITMAPS.excel, perm: 'pengaturan.import' },
+                    { key: 'import-pelanggan', label: 'Import Pelanggan', icon: BITMAPS.excel, perm: 'pengaturan.import' },
+                    { key: 'export-item', label: 'Export Item', icon: BITMAPS.excel, large: true, perm: 'pengaturan.export' },
+                    { key: 'import-lama', label: 'Dari Program Lama', icon: BITMAPS.database, large: true, perm: 'pengaturan.import' },
+                ],
+            },
+            {
+                title: 'Database',
+                items: [
+                    { key: 'backup', label: 'Backup Database', icon: BITMAPS.databaseSmall, large: true, perm: 'pengaturan.backup' },
+                    { key: 'restore', label: 'Restore Database', icon: BITMAPS.databaseNew, large: true, perm: 'pengaturan.restore' },
                     { key: 'database', label: 'Koneksi Database', icon: BITMAPS.database, large: true },
                     { key: 'logout', label: 'Logout User', icon: BITMAPS.logout },
                 ],
@@ -471,6 +492,17 @@ export default function RibbonLayout({
         'pengaturan-umum': '/pengaturan/umum',
         periode: '/pengaturan/periode',
         'nomor-transaksi': '/pengaturan/nomor-transaksi',
+        'mini-printer': '/pengaturan/mini-printer',
+        'customer-display': '/pengaturan/customer-display',
+        tema: '/pengaturan/tema',
+        tentang: '/pengaturan/tentang',
+        'import-item': '/pengaturan/import/item',
+        'import-supplier': '/pengaturan/import/supplier',
+        'import-pelanggan': '/pengaturan/import/pelanggan',
+        'import-lama': '/pengaturan/import-lama',
+        'export-item': '/pengaturan/export/item',
+        backup: '/pengaturan/backup',
+        restore: '/pengaturan/restore',
         po: '/pembelian/po',
         beli: '/pembelian/beli',
         'retur-beli': '/pembelian/retur',
@@ -523,7 +555,7 @@ export default function RibbonLayout({
     };
 
     return (
-        <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#f0f0f0] text-[12px] text-[#1f2937]">
+        <div data-theme={pageProps.theme || 'classic_blue'} className="flex h-screen w-screen flex-col overflow-hidden bg-[#f0f0f0] text-[12px] text-[#1f2937]">
             {/* Top Window Title + Ribbon Tabs */}
             <header className="win-ribbon-bar shrink-0">
                 <div className="relative flex h-7 items-center px-1.5">

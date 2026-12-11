@@ -53,6 +53,7 @@ class HandleInertiaRequests extends Middleware
                 $appearance = [
                     'background_mode' => $settings->get('background_mode'),
                     'background_preset' => $settings->get('background_preset'),
+                    'theme' => $settings->get('tema_default'),
                     'background_url' => $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null,
                 ];
             }
@@ -63,6 +64,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'company' => $user ? $company : null,
+            'theme' => $user ? ($user->theme ?: ($appearance['theme'] ?? 'classic_blue')) : null,
             'appearance' => $user ? $appearance : null,
             'auth' => [
                 'user' => $user ? [

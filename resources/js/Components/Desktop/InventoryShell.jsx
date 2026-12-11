@@ -44,7 +44,7 @@ function NavButton({ icon, onClick, disabled, title }) {
  * Halaman daftar persediaan (Item Masuk / Item Keluar / Transfer) sesuai tampilan iPos desktop:
  * Kata Kunci, Dept./Gudang, Tampilkan Data selama N hari, Urut berdasar, grid, tombol bawah.
  */
-export function InvListPage({ title, tab, base, rows, filters, warehouses = [], columns = [], can = {} }) {
+export function InvListPage({ title, tab, base, rows, filters, warehouses = [], columns = [], can = {}, ribbon = 'persediaan', showWarehouse = true }) {
     const data = rows?.data ?? [];
     const [f, setF] = useState({ q: '', gudang: '', hari: 7, urut: 'tanggal', arah: 'desc', ...filters });
     const [selected, setSelected] = useState(null);
@@ -84,7 +84,7 @@ export function InvListPage({ title, tab, base, rows, filters, warehouses = [], 
         });
     };
     const refresh = () => {
-        const next = { q: '', gudang: filters?.gudang ?? '', hari: 7, urut: 'tanggal', arah: 'desc' };
+        const next = { q: '', ...(showWarehouse ? { gudang: filters?.gudang ?? '' } : {}), hari: 7, urut: 'tanggal', arah: 'desc' };
         setF(next);
         apply(next);
     };
@@ -108,7 +108,7 @@ export function InvListPage({ title, tab, base, rows, filters, warehouses = [], 
     return (
         <RibbonLayout
             title={`${title} - i P o s 4.0.9.0`}
-            initialRibbon="persediaan"
+            initialRibbon={ribbon}
             activeWorkspaceTab={tab}
             shortcutHints={INV_SHORTCUTS}
         >
@@ -134,18 +134,22 @@ export function InvListPage({ title, tab, base, rows, filters, warehouses = [], 
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <label className="w-[92px] text-right">Dept. / Gudang :</label>
-                        <select
-                            value={f.gudang ?? ''}
-                            onChange={(e) => change({ gudang: e.target.value })}
-                            className={`${inputCls} w-[188px]`}
-                        >
-                            <option value="">(Semua)</option>
-                            {warehouses.map((w) => (
-                                <option key={w.id} value={w.id}>{w.kode}</option>
-                            ))}
-                        </select>
-                        <span className="ml-6">Tampilkan Data selama :</span>
+                        {showWarehouse && (
+                            <>
+                                <label className="w-[92px] text-right">Dept. / Gudang :</label>
+                                <select
+                                    value={f.gudang ?? ''}
+                                    onChange={(e) => change({ gudang: e.target.value })}
+                                    className={`${inputCls} w-[188px]`}
+                                >
+                                    <option value="">(Semua)</option>
+                                    {warehouses.map((w) => (
+                                        <option key={w.id} value={w.id}>{w.kode}</option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
+                        <span className={showWarehouse ? 'ml-6' : 'ml-[100px]'}>Tampilkan Data selama :</span>
                         <select
                             value={f.hari}
                             onChange={(e) => change({ hari: Number(e.target.value) })}
@@ -215,7 +219,7 @@ export function InvListPage({ title, tab, base, rows, filters, warehouses = [], 
                                     >
                                         <td className="border-r border-b border-[#eef2f6] text-center text-[9px] text-[#475569]">{isSel ? '▶' : ''}</td>
                                         {columns.map((c) => (
-                                            <td key={c.key} className="whitespace-nowrap border-r border-b border-[#eef2f6] px-2 py-[2px]">
+                                            <td key={c.key} className={`whitespace-nowrap border-r border-b border-[#eef2f6] px-2 py-[2px] ${c.align === 'right' ? 'text-right' : ''}`}>
                                                 {r[c.key]}
                                             </td>
                                         ))}

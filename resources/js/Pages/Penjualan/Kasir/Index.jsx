@@ -11,7 +11,7 @@ const salesNames = (r) => (r.sales_team?.length
 export default function KasirIndex({ rows, filters, warehouses }) {
     return (
         <ListShell
-            title="Daftar Kasir" tab="Daftar Kasir" base="/penjualan/kasir" rows={rows} filters={filters} warehouses={warehouses}
+            title="Daftar Kasir" tab="Daftar Kasir" ribbon="penjualan" base="/penjualan/kasir" rows={rows} filters={filters} warehouses={warehouses}
             sortOptions={[{ value: 'tanggal', label: 'Tanggal' }, { value: 'no_transaksi', label: 'No Transaksi' }, { value: 'total', label: 'Total' }]}
             onAdd={() => router.visit('/penjualan/kasir/terminal')}
             canEdit={() => false}

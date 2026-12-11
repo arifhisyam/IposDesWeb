@@ -56,6 +56,8 @@ class StockMovementService
             throw ValidationException::withMessages(['lines' => 'Data pergerakan stok tidak lengkap.']);
         }
 
+        app(PeriodLockService::class)->assertOpen($a['tanggal'] ?? now());
+
         return StockMovement::query()->forceCreate([
             'item_id' => (int) $a['item_id'],
             'warehouse_id' => (int) $a['warehouse_id'],
@@ -90,16 +92,30 @@ class StockMovementService
     /** Hapus seluruh pergerakan milik satu nomor transaksi (opsional: tipe tertentu). */
     public function removeTransaction(string $noTransaksi, string|array|null $tipe = null): int
     {
-        return StockMovement::query()
+        $query = StockMovement::query()
             ->where('no_transaksi', $noTransaksi)
-            ->when($tipe, fn ($q) => $q->whereIn('tipe', (array) $tipe))
-            ->delete();
+            ->when($tipe, fn ($q) => $q->whereIn('tipe', (array) $tipe));
+        $this->assertMovementsOpen($query);
+
+        return $query->delete();
     }
 
     /** Hapus pergerakan milik dokumen persediaan. */
     public function removeDocument(int $documentId): int
     {
-        return StockMovement::query()->where('document_id', $documentId)->delete();
+        $query = StockMovement::query()->where('document_id', $documentId);
+        $this->assertMovementsOpen($query);
+
+        return $query->delete();
+    }
+
+    /** Pergerakan stok di periode terkunci tidak boleh dihapus. */
+    private function assertMovementsOpen($query): void
+    {
+        $locks = app(PeriodLockService::class);
+        (clone $query)->pluck('tanggal')
+            ->map(fn ($d) => PeriodLockService::periodeOf($d))->unique()
+            ->each(fn ($p) => $locks->assertOpen($p.'-01'));
     }
 
     // ------------------------------------------------------------------ baca

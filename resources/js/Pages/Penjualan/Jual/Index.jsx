@@ -8,7 +8,7 @@ const salesNames = (r) => (r.sales_team?.length
 
 export default function SaleIndex({ rows, filters, warehouses }) {
     return (
-        <ListShell title="Daftar Penjualan" tab="Daftar Penjualan" base="/penjualan/jual" rows={rows} filters={filters} warehouses={warehouses}
+        <ListShell title="Daftar Penjualan" tab="Daftar Penjualan" ribbon="penjualan" base="/penjualan/jual" rows={rows} filters={filters} warehouses={warehouses}
             sortOptions={[{ value: 'tanggal', label: 'Tanggal' }, { value: 'no_transaksi', label: 'No Transaksi' }, { value: 'total', label: 'Total' }]}
             columns={[
                 { key: 'no_transaksi', label: 'No Transaksi' },

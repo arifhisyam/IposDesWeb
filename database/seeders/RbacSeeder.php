@@ -62,6 +62,7 @@ class RbacSeeder extends Seeder
             // Proses Data
             ['module' => 'Proses Data', 'key' => 'proses.bulanan', 'label' => 'Proses Bulanan'],
             ['module' => 'Proses Data', 'key' => 'proses.tahunan', 'label' => 'Proses Tahunan'],
+            ['module' => 'Proses Data', 'key' => 'proses.buka_kunci', 'label' => 'Buka Kunci Periode & Buka Tutup Tahun'],
 
             // Laporan
             ['module' => 'Laporan', 'key' => 'laporan.operasional', 'label' => 'Laporan Master, Pembelian, Penjualan & Grafik'],

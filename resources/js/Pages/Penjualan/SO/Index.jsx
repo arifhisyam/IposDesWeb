@@ -7,7 +7,7 @@ const STATUS = { Open: 'Dipesan', Sebagian: 'Sebagian Dikirim', Selesai: 'Selesa
 
 export default function SalesOrderIndex({ rows, filters, warehouses }) {
     return (
-        <ListShell title="Daftar Pesanan" tab="Daftar Pesanan" base="/penjualan/so" rows={rows} filters={filters} warehouses={warehouses}
+        <ListShell title="Daftar Pesanan" tab="Daftar Pesanan" ribbon="penjualan" base="/penjualan/so" rows={rows} filters={filters} warehouses={warehouses}
             sortOptions={[{ value: 'tanggal', label: 'Tanggal' }, { value: 'no_transaksi', label: 'No Transaksi' }, { value: 'total', label: 'Total' }]}
             canEdit={() => true} canDelete={(r) => r.status === 'Open'}
             extraActions={(sel, IconBtn) => (

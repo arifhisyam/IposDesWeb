@@ -139,6 +139,7 @@ class AccountSeeder extends Seeder
         ['selisih_opname_lebih', '7-1300', 'LAIN', 'Selisih lebih stok opname'],
         ['selisih_opname_kurang', '8-1200', 'LAIN', 'Selisih kurang stok opname'],
         ['biaya_admin_bank', '6-9101', 'LAIN', 'Biaya administrasi bank'],
+        ['laba_ditahan', '3-2101', 'LAIN', 'Laba ditahan (tujuan closing entry Proses Tahunan, harus akun Modal)'],
     ];
 
     public static function kelompokOf(string $kode): string

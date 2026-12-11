@@ -38,6 +38,9 @@ class JournalPostingService
     public const SRC_RECEIVABLE_PAYMENT = 'receivable_payment';
     public const SRC_INVENTORY = 'inventory_document';
     public const SRC_OPENING_BALANCE = 'opening_balance';
+    public const SRC_CASH = 'cash_transaction';
+    public const SRC_MANUAL = 'manual';
+    public const SRC_YEAR_END = 'year_end_closing';
 
     /** Akun default bila tabel account_links belum berisi kunci tersebut. */
     public const DEFAULTS = [
@@ -67,6 +70,7 @@ class JournalPostingService
         'selisih_opname_lebih' => '7-1300',
         'selisih_opname_kurang' => '8-1200',
         'biaya_admin_bank' => '6-9101',
+        'laba_ditahan' => '3-2101',
     ];
 
     private array $linkCache = [];
@@ -138,6 +142,8 @@ class JournalPostingService
             ]);
         }
 
+        app(PeriodLockService::class)->assertOpen($header['tanggal']);
+
         $journal = Journal::create([
             'no_transaksi' => $header['no_transaksi'],
             'tanggal' => $header['tanggal'],
@@ -158,9 +164,13 @@ class JournalPostingService
     /** Hapus jurnal milik dokumen (semua tahap, atau satu tahap saja). */
     public function remove(string $sourceType, int $sourceId, ?string $tahap = null): void
     {
-        Journal::where('source_type', $sourceType)->where('source_id', $sourceId)
+        $journals = Journal::where('source_type', $sourceType)->where('source_id', $sourceId)
             ->when($tahap, fn ($q) => $q->where('tahap', $tahap))
-            ->get()->each->delete(); // journal_lines ikut terhapus (cascade)
+            ->get();
+
+        // Periode terkunci: jurnal tidak boleh dihapus (atau diposting ulang) lewat dokumen sumbernya.
+        $journals->each(fn (Journal $j) => app(PeriodLockService::class)->assertOpen($j->tanggal));
+        $journals->each->delete(); // journal_lines ikut terhapus (cascade)
     }
 
     public function repost(array $header, array $lines): ?Journal

@@ -14,7 +14,7 @@ const IconBtn = ({ icon, label, title, onClick, disabled, active, className = ''
     </button>
 );
 export default function ListShell({
-    title, tab, base, rows, filters = {}, columns, warehouses = null, sortOptions = [],
+    title, tab, base, ribbon = "pembelian", rows, filters = {}, columns, warehouses = null, sortOptions = [],
     canEdit = () => true, canDelete = () => true, onAdd = null, printable = true, hint = '', extraActions = null,
 }) {
     const { flash, errors } = usePage().props;
@@ -42,7 +42,7 @@ export default function ListShell({
 
 
     return (
-        <RibbonLayout title={`${title} - i P o s 4.0`} initialRibbon="pembelian" activeWorkspaceTab={tab}
+        <RibbonLayout title={`${title} - i P o s 4.0`} initialRibbon={ribbon} activeWorkspaceTab={tab}
             shortcutHints="[F9] : Baru, [F11] : Edit, [F12] : Hapus, [F5] : Kata Kunci, [CTRL+END] : Keluar">
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f4f7fb] p-2">
                 <div className="space-y-1.5 pb-2">

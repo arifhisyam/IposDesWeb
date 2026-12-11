@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Akuntansi\AccountController;
 use App\Http\Controllers\Akuntansi\AccountSettingController;
+use App\Http\Controllers\Akuntansi\CashTransactionController;
+use App\Http\Controllers\Akuntansi\ManualJournalController;
+use App\Http\Controllers\Akuntansi\PeriodClosingController;
 use App\Http\Controllers\Akuntansi\OpeningBalanceController;
 use App\Http\Controllers\Akuntansi\OpeningReceivableController;
 use App\Http\Controllers\AuthController;
@@ -367,6 +370,16 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
         Route::get('/mutasi/csv', [InventoryReportController::class, 'mutationCsv'])->middleware('permission:persediaan.mutasi,print')->name('mutasi.csv');
     });
 
+    // Fase 6: Proses Data (tutup periode). Operasi berbahaya dibatasi permission dan wajib konfirmasi.
+    Route::prefix('proses')->name('proses.')->group(function () {
+        Route::get('/bulanan', [PeriodClosingController::class, 'monthly'])->middleware('permission:proses.bulanan,view')->name('bulanan');
+        Route::post('/bulanan', [PeriodClosingController::class, 'processMonth'])->middleware('permission:proses.bulanan,edit')->name('bulanan.proses');
+        Route::post('/bulanan/buka-kunci', [PeriodClosingController::class, 'unlockMonth'])->middleware('permission:proses.buka_kunci,edit')->name('bulanan.buka');
+        Route::get('/tahunan', [PeriodClosingController::class, 'yearly'])->middleware('permission:proses.tahunan,view')->name('tahunan');
+        Route::post('/tahunan', [PeriodClosingController::class, 'processYear'])->middleware('permission:proses.tahunan,edit')->name('tahunan.proses');
+        Route::post('/tahunan/buka', [PeriodClosingController::class, 'reopenYear'])->middleware('permission:proses.buka_kunci,edit')->name('tahunan.buka');
+    });
+
     // Fase 3A: Fondasi Akuntansi
     Route::prefix('akuntansi')->name('akuntansi.')->group(function () {
         Route::get('/perkiraan', [AccountController::class, 'index'])->middleware('permission:akuntansi.perkiraan,view')->name('perkiraan.index');
@@ -384,6 +397,25 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
         Route::post('/saldo-awal-piutang', [OpeningReceivableController::class, 'store'])->middleware('permission:akuntansi.saldo_awal,create')->name('saldo-piutang.store');
         Route::put('/saldo-awal-piutang/{sale}', [OpeningReceivableController::class, 'update'])->middleware('permission:akuntansi.saldo_awal,edit')->name('saldo-piutang.update');
         Route::delete('/saldo-awal-piutang/{sale}', [OpeningReceivableController::class, 'destroy'])->middleware('permission:akuntansi.saldo_awal,delete')->name('saldo-piutang.destroy');
+
+        // Fase 6: Kas Masuk / Kas Keluar / Kas Transfer
+        foreach (['masuk' => 'MASUK', 'keluar' => 'KELUAR', 'transfer' => 'TRANSFER'] as $slug => $jenis) {
+            $b = "/kas-{$slug}";
+            Route::get($b, [CashTransactionController::class, 'index'])->defaults('jenis', $jenis)->middleware('permission:akuntansi.kas,view')->name("kas.{$slug}.index");
+            Route::get("{$b}/baru", [CashTransactionController::class, 'create'])->defaults('jenis', $jenis)->middleware('permission:akuntansi.kas,create')->name("kas.{$slug}.create");
+            Route::post($b, [CashTransactionController::class, 'store'])->defaults('jenis', $jenis)->middleware('permission:akuntansi.kas,create')->name("kas.{$slug}.store");
+            Route::get("{$b}/{transaction}/edit", [CashTransactionController::class, 'edit'])->defaults('jenis', $jenis)->whereNumber('transaction')->middleware('permission:akuntansi.kas,view')->name("kas.{$slug}.edit");
+            Route::put("{$b}/{transaction}", [CashTransactionController::class, 'update'])->defaults('jenis', $jenis)->whereNumber('transaction')->middleware('permission:akuntansi.kas,edit')->name("kas.{$slug}.update");
+            Route::delete("{$b}/{transaction}", [CashTransactionController::class, 'destroy'])->defaults('jenis', $jenis)->whereNumber('transaction')->middleware('permission:akuntansi.kas,delete')->name("kas.{$slug}.destroy");
+        }
+
+        // Fase 6: Daftar Jurnal & Jurnal Umum (manual)
+        Route::get('/jurnal', [ManualJournalController::class, 'index'])->middleware('permission:akuntansi.jurnal,view')->name('jurnal.index');
+        Route::get('/jurnal/baru', [ManualJournalController::class, 'create'])->middleware('permission:akuntansi.jurnal,create')->name('jurnal.create');
+        Route::post('/jurnal', [ManualJournalController::class, 'store'])->middleware('permission:akuntansi.jurnal,create')->name('jurnal.store');
+        Route::get('/jurnal/{journal}/edit', [ManualJournalController::class, 'edit'])->whereNumber('journal')->middleware('permission:akuntansi.jurnal,edit')->name('jurnal.edit');
+        Route::put('/jurnal/{journal}', [ManualJournalController::class, 'update'])->whereNumber('journal')->middleware('permission:akuntansi.jurnal,edit')->name('jurnal.update');
+        Route::delete('/jurnal/{journal}', [ManualJournalController::class, 'destroy'])->whereNumber('journal')->middleware('permission:akuntansi.jurnal,delete')->name('jurnal.destroy');
     });
 
     // Fase 2A: Pengaturan Nomor Master

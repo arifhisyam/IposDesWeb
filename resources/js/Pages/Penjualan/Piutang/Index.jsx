@@ -15,5 +15,5 @@ export default function PiutangIndex({ rows, filters }) {
         { key: 'u1', label: 'User Buat', render: (r) => r.creator?.username || '-' },
     ];
 
-    return <ListShell title="Daftar Pembayaran Piutang" basePath="/penjualan/piutang" ribbonTab="penjualan" rows={rows} columns={cols} filters={filters} warehouses={[]} sortOptions={['tanggal', 'no_transaksi', 'total']} permKey="penjualan.bayar_piutang" />;
+    return <ListShell title="Daftar Pembayaran Piutang" tab="Daftar Pembayaran Piutang" ribbon="penjualan" base="/penjualan/piutang" rows={rows} columns={cols} filters={filters} warehouses={[]} sortOptions={[{ value: 'tanggal', label: 'Tanggal' }, { value: 'no_transaksi', label: 'No Transaksi' }, { value: 'total', label: 'Total' }]} permKey="penjualan.bayar_piutang" />;
 }

@@ -11,7 +11,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Satu instance per request: penghitung kedalaman bypass penguncian periode harus dibagi bersama.
+        $this->app->singleton(\App\Services\PeriodLockService::class);
     }
 
     /**

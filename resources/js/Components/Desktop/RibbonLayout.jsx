@@ -148,6 +148,14 @@ const DEFAULT_RIBBON_TABS = [
                 ],
             },
             {
+                title: 'Kas',
+                items: [
+                    { key: 'kas-masuk', label: 'Kas Masuk', icon: BITMAPS.kasMasuk, large: true, perm: 'akuntansi.kas' },
+                    { key: 'kas-keluar', label: 'Kas Keluar', icon: BITMAPS.kasKeluar, large: true, perm: 'akuntansi.kas' },
+                    { key: 'kas-transfer', label: 'Kas Transfer', icon: BITMAPS.kasTransfer, large: true, perm: 'akuntansi.kas' },
+                ],
+            },
+            {
                 title: 'Saldo Awal & Setting',
                 items: [
                     { key: 'saldo-awal-perkiraan', label: 'Saldo Awal Perkiraan', icon: BITMAPS.saldoAwal, large: true, perm: 'akuntansi.saldo_awal' },
@@ -360,6 +368,12 @@ export default function RibbonLayout({
         'stok-minimum': '/persediaan/stok-minimum',
         mutasi: '/persediaan/mutasi',
         perkiraan: '/akuntansi/perkiraan',
+        'kas-masuk': '/akuntansi/kas-masuk',
+        'kas-keluar': '/akuntansi/kas-keluar',
+        'kas-transfer': '/akuntansi/kas-transfer',
+        jurnal: '/akuntansi/jurnal',
+        'proses-bulanan': '/proses/bulanan',
+        'proses-tahunan': '/proses/tahunan',
         'setting-perkiraan': '/akuntansi/setting-perkiraan',
         'saldo-awal-perkiraan': '/akuntansi/saldo-awal-perkiraan',
         'saldo-awal-piutang': '/akuntansi/saldo-awal-piutang',

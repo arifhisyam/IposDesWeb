@@ -13,6 +13,6 @@ export default function SaleReturnIndex({ rows, filters, warehouses }) {
         { key: 'u1', label: 'User Buat', render: (r) => r.creator?.username || '-' },
     ];
 
-    return <ListShell title="Daftar Retur Penjualan" tab="Daftar Retur Penjualan" base="/penjualan/retur" rows={rows} columns={cols} filters={filters} warehouses={warehouses}
+    return <ListShell title="Daftar Retur Penjualan" tab="Daftar Retur Penjualan" ribbon="penjualan" base="/penjualan/retur" rows={rows} columns={cols} filters={filters} warehouses={warehouses}
         sortOptions={[{ value: 'tanggal', label: 'Tanggal' }, { value: 'no_transaksi', label: 'No Transaksi' }, { value: 'total', label: 'Total' }]} />;
 }

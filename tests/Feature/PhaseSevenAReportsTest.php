@@ -339,7 +339,7 @@ class PhaseSevenAReportsTest extends TestCase
                 $this->assertNotEmpty($res['columns'], "{$key}/{$variant}");
             }
         }
-        $this->assertCount(45, $this->reg->all());
+        $this->assertCount(59, $this->reg->all());
     }
 
     // ------------------------------------------------------------------ HTTP: preview, cetak, CSV, hak akses

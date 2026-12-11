@@ -21,6 +21,7 @@ class ReportOptions
             'regions' => self::regions(false),
             'subregions' => self::regions(true),
             'emoneys' => self::pairs('e_moneys', 'id', 'keterangan'),
+            'accounts' => self::accounts(),
             'customer_groups' => self::pairs('customer_groups', 'id', 'nama'),
             default => [],
         };
@@ -30,6 +31,11 @@ class ReportOptions
     {
         return DB::table($table)->orderBy($label)->get([$value, $label])
             ->map(fn ($r) => [(string) $r->{$value}, (string) $r->{$label}])->all();
+    }
+
+    private static function accounts(): array
+    {
+        return DB::table('accounts')->orderBy('kode')->get(['kode', 'nama'])->map(fn ($r) => [$r->kode, $r->kode.' - '.$r->nama])->all();
     }
 
     private static function regions(bool $sub): array

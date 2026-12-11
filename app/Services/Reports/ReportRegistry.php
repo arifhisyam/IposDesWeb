@@ -2,6 +2,14 @@
 
 namespace App\Services\Reports;
 
+use App\Models\CashTransaction;
+use App\Services\Reports\Definitions\AccountListReport;
+use App\Services\Reports\Definitions\CashReport;
+use App\Services\Reports\Definitions\GrossProfitReport;
+use App\Services\Reports\Definitions\JournalListReport;
+use App\Services\Reports\Definitions\GeneralLedgerReport;
+use App\Services\Reports\Definitions\TrialBalanceReport;
+use App\Services\Reports\Definitions\FinancialStatementReport;
 use App\Services\Reports\Definitions\AgingReport;
 use App\Services\Reports\Definitions\DocumentLedgerReport;
 use App\Services\Reports\Definitions\ItemMutationReport;
@@ -62,7 +70,12 @@ class ReportRegistry
             foreach ([new ReceivableBySalesReport, new ReceivableRegionReport,
                 new ItemMutationReport, new StockDocumentReport(StockDocumentReport::MASUK), new StockDocumentReport(StockDocumentReport::KELUAR),
                 new StockDocumentReport(StockDocumentReport::OPNAME), new StockDocumentReport(StockDocumentReport::TRANSFER),
-                new ItemSerialReport, new SerialHistoryReport] as $def) {
+                new ItemSerialReport, new SerialHistoryReport,
+                new AccountListReport, new CashReport(CashTransaction::MASUK), new CashReport(CashTransaction::KELUAR), new CashReport(CashTransaction::TRANSFER),
+                new GrossProfitReport(GrossProfitReport::ITEM), new GrossProfitReport(GrossProfitReport::PENJUALAN),
+                new JournalListReport, new JournalListReport(true), new GeneralLedgerReport, new TrialBalanceReport, new TrialBalanceReport(true),
+                new FinancialStatementReport(FinancialStatementReport::NERACA), new FinancialStatementReport(FinancialStatementReport::LABA_RUGI),
+                new FinancialStatementReport(FinancialStatementReport::YTD)] as $def) {
                 $all[$def->key()] = $def;
             }
         }

@@ -255,6 +255,40 @@ const DEFAULT_RIBBON_TABS = [
                 ],
             },
             {
+                title: 'Laporan Kas & Perkiraan',
+                items: [
+                    { key: 'lap-daftar-perkiraan', label: 'Daftar Perkiraan', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-laporan-kas-masuk', label: 'Kas Masuk', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-laporan-kas-keluar', label: 'Kas Keluar', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-laporan-kas-transfer', label: 'Kas Transfer', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                ],
+            },
+            {
+                title: 'Analisa Laba Jual',
+                items: [
+                    { key: 'lap-laba-per-item', label: 'Laba per Item', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-laba-per-penjualan', label: 'Laba per Penjualan', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                ],
+            },
+            {
+                title: 'Jurnal & Buku Besar',
+                items: [
+                    { key: 'lap-daftar-jurnal', label: 'Daftar Jurnal', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-jurnal-tidak-seimbang', label: 'Jurnal Tidak Seimbang', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-buku-besar', label: 'Buku Besar', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-neraca-saldo', label: 'Neraca Saldo', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-neraca-lajur', label: 'Neraca Lajur', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                ],
+            },
+            {
+                title: 'Laporan Keuangan',
+                items: [
+                    { key: 'lap-neraca', label: 'Neraca', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-laba-rugi', label: 'Laba Rugi', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                    { key: 'lap-laba-rugi-ytd', label: 'Laba Rugi YTD', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
+                ],
+            },
+            {
                 title: 'Grafik Analisa',
                 items: [
                     { key: 'lap-grafik-penjualan-item', label: 'Item Terbaik', icon: BITMAPS.laporan, perm: 'laporan.operasional' },

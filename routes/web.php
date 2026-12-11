@@ -10,6 +10,7 @@ use App\Http\Controllers\Akuntansi\OpeningReceivableController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DatabaseConnectionController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Laporan\ReportController;
 use App\Http\Controllers\Master\ItemController;
 use App\Http\Controllers\Master\ItemToolsController;
 use App\Http\Controllers\Master\RelationMasterController;
@@ -416,6 +417,13 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
         Route::get('/jurnal/{journal}/edit', [ManualJournalController::class, 'edit'])->whereNumber('journal')->middleware('permission:akuntansi.jurnal,edit')->name('jurnal.edit');
         Route::put('/jurnal/{journal}', [ManualJournalController::class, 'update'])->whereNumber('journal')->middleware('permission:akuntansi.jurnal,edit')->name('jurnal.update');
         Route::delete('/jurnal/{journal}', [ManualJournalController::class, 'destroy'])->whereNumber('journal')->middleware('permission:akuntansi.jurnal,delete')->name('jurnal.destroy');
+    });
+
+    // Fase 7: Layanan Laporan (satu pintu untuk semua laporan; izin diperiksa per definisi laporan di controller)
+    Route::prefix('laporan')->name('laporan.')->group(function () {
+        Route::get('/{key}', [ReportController::class, 'show'])->name('show');
+        Route::get('/{key}/cetak', [ReportController::class, 'print'])->name('cetak');
+        Route::get('/{key}/csv', [ReportController::class, 'csv'])->name('csv');
     });
 
     // Fase 2A: Pengaturan Nomor Master

@@ -184,8 +184,48 @@ const DEFAULT_RIBBON_TABS = [
         label: 'Laporan',
         groups: [
             {
-                title: 'Laporan',
-                items: [{ key: 'pusat-laporan', label: 'Pusat Laporan', icon: BITMAPS.laporan, large: true, perm: 'laporan.operasional' }],
+                title: 'Laporan Master',
+                items: [
+                    { key: 'lap-data-item', label: 'Data Item', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-data-item-multi-harga', label: 'Item Multi Harga', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-data-supplier', label: 'Supplier', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-data-pelanggan', label: 'Pelanggan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-data-sales', label: 'Sales', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                ],
+            },
+            {
+                title: 'Laporan Pembelian',
+                items: [
+                    { key: 'lap-pesanan-pembelian', label: 'Pesanan Pembelian', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-pembelian', label: 'Pembelian', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-retur-beli', label: 'Retur Pembelian', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-pembelian-per-item', label: 'Pembelian per Item', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                ],
+            },
+            {
+                title: 'Laporan Penjualan',
+                items: [
+                    { key: 'lap-pesanan-penjualan', label: 'Pesanan Penjualan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-penjualan', label: 'Penjualan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-retur-penjualan', label: 'Retur Penjualan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-penjualan-per-item', label: 'Penjualan per Item', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-retur-penjualan-per-item', label: 'Retur Jual per Item', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-penjualan-wilayah', label: 'Per Wilayah Pelanggan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-penjualan-wilayah-jenis-merek', label: 'Per Wilayah Jenis Merek', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-komisi-sales', label: 'Komisi Sales', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-pembayaran-kartu', label: 'Kartu Debit & Kredit', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-pembayaran-emoney', label: 'Pembayaran E-Money', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-point-pelanggan', label: 'Point Pelanggan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                ],
+            },
+            {
+                title: 'Grafik Analisa',
+                items: [
+                    { key: 'lap-grafik-penjualan-item', label: 'Item Terbaik', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-grafik-penjualan-harian', label: 'Penjualan Harian', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-grafik-penjualan-bulanan', label: 'Penjualan Bulanan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { key: 'lap-grafik-kedatangan-pelanggan', label: 'Kedatangan Pelanggan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                ],
             },
         ],
     },
@@ -386,6 +426,8 @@ export default function RibbonLayout({
         }
         if (item.key === 'logout') {
             doLogout();
+        } else if (item.key.startsWith('lap-')) {
+            router.visit(`/laporan/${item.key.slice(4)}`);
         } else if (ROUTE_MAP[item.key]) {
             router.visit(ROUTE_MAP[item.key]);
         } else {

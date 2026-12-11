@@ -71,6 +71,8 @@ class PurchaseReturnController extends Controller
             'tanggal' => ['required', 'date'], 'supplier_id' => ['required', 'exists:suppliers,id'],
             'warehouse_id' => ['required', 'exists:warehouses,id'], 'purchase_id' => ['nullable', 'exists:purchases,id'],
             'keterangan' => ['nullable', 'string', 'max:255'],
+            'cara_pengembalian' => ['nullable', 'in:HUTANG,TUNAI,TRANSFER'],
+            'bank_id' => ['nullable', 'required_if:cara_pengembalian,TRANSFER', 'exists:banks,id'],
         ] + $this->lineRules()) + ['kantor' => $this->kantor($r)];
     }
 }

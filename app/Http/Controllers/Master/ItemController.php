@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
+use App\Models\Account;
 use App\Models\Brand;
 use App\Models\CustomerGroup;
 use App\Models\Item;
@@ -11,6 +12,7 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Services\MasterNumberingService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -74,16 +76,23 @@ class ItemController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response|JsonResponse
     {
-        return Inertia::render('Master/Item/Form', [
+        $props = [
             'item' => null,
             'nextCode' => $this->numbering->preview('item'),
             ...$this->formOptions(),
-        ]);
+        ];
+
+        // Dipakai dialog "Data Item Baru" yang ditumpuk (bukan halaman Inertia).
+        if ($this->isDialogRequest($request)) {
+            return response()->json($props);
+        }
+
+        return Inertia::render('Master/Item/Form', $props);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $data = $this->validateItem($request);
 
@@ -103,9 +112,23 @@ class ItemController extends Controller
             return $item;
         });
 
+        $message = "Item {$item->kode} - {$item->nama} berhasil disimpan.";
+
+        if ($this->isDialogRequest($request)) {
+            return response()->json([
+                'message' => $message,
+                'item' => $item->only(['id', 'kode', 'nama']),
+            ], 201);
+        }
+
         return redirect()
             ->route('master.item.edit', $item)
-            ->with('success', "Item {$item->kode} - {$item->nama} berhasil disimpan.");
+            ->with('success', $message);
+    }
+
+    private function isDialogRequest(Request $request): bool
+    {
+        return $request->wantsJson() && ! $request->header('X-Inertia');
     }
 
     public function edit(Item $item): Response
@@ -254,11 +277,14 @@ class ItemController extends Controller
                 ->with('baseUnit:id,kode')
                 ->orderBy('kode')
                 ->get(['id', 'kode', 'nama', 'harga_pokok', 'base_unit_id']),
+            'accounts' => Account::query()->detail()->orderBy('kode')->get(['kode', 'nama', 'kelompok']),
         ];
     }
 
     private function validateItem(Request $request, ?Item $item = null): array
     {
+        $detailAccount = Rule::exists('accounts', 'kode')->where('is_header', false);
+
         return $request->validate([
             'kode' => ['nullable', 'string', 'max:60', Rule::unique('items', 'kode')->ignore($item?->id)],
             'barcode' => ['nullable', 'string', 'max:100'],
@@ -275,6 +301,7 @@ class ItemController extends Controller
             'is_active' => ['boolean'],
             'is_serial' => ['boolean'],
             'no_point' => ['boolean'],
+            'poin_tukar' => ['nullable', 'numeric', 'min:0'],
             'stok_minimum' => ['nullable', 'numeric', 'min:0'],
             'stok_maksimum' => ['nullable', 'numeric', 'min:0'],
             'stok_awal' => ['nullable', 'numeric'],
@@ -286,11 +313,12 @@ class ItemController extends Controller
             'tiered_discount' => ['nullable', 'string', 'max:50'],
             'image' => ['nullable', 'image', 'max:2048'],
             'remove_image' => ['nullable', 'boolean'],
-            'acc_hpp' => ['nullable', 'string', 'max:30'],
-            'acc_pendapatan_jual' => ['nullable', 'string', 'max:30'],
-            'acc_pendapatan_jasa' => ['nullable', 'string', 'max:30'],
-            'acc_persediaan' => ['nullable', 'string', 'max:30'],
-            'acc_biaya_non_inv' => ['nullable', 'string', 'max:30'],
+            'acc_hpp' => ['nullable', 'string', 'max:30', $detailAccount],
+            'acc_pendapatan_jual' => ['nullable', 'string', 'max:30', $detailAccount],
+            'acc_pendapatan_jasa' => ['nullable', 'string', 'max:30', $detailAccount],
+            'acc_persediaan' => ['nullable', 'string', 'max:30', $detailAccount],
+            'acc_biaya_non_inv' => ['nullable', 'string', 'max:30', $detailAccount],
+            'acc_retur_jual' => ['nullable', 'string', 'max:30', $detailAccount],
             'tax_option' => ['nullable', 'string', 'max:50'],
             'tax_ref_code' => ['nullable', 'string', 'max:100'],
 
@@ -353,6 +381,7 @@ class ItemController extends Controller
             'is_active' => (bool) ($data['is_active'] ?? true),
             'is_serial' => (bool) ($data['is_serial'] ?? false),
             'no_point' => (bool) ($data['no_point'] ?? false),
+            'poin_tukar' => (float) ($data['poin_tukar'] ?? 0),
             'stok_minimum' => (float) ($data['stok_minimum'] ?? 0),
             'stok_maksimum' => (float) ($data['stok_maksimum'] ?? 0),
             'stok_awal' => (float) ($data['stok_awal'] ?? 0),
@@ -362,11 +391,12 @@ class ItemController extends Controller
             'margin_persen' => (float) ($data['margin_persen'] ?? 0),
             'harga_jual_default' => (float) ($data['harga_jual_default'] ?? 0),
             'tiered_discount' => $data['tiered_discount'] ?? null,
-            'acc_hpp' => ($data['acc_hpp'] ?? null) ?: '5-1100',
-            'acc_pendapatan_jual' => ($data['acc_pendapatan_jual'] ?? null) ?: '4-1100',
-            'acc_pendapatan_jasa' => ($data['acc_pendapatan_jasa'] ?? null) ?: '4-2000',
-            'acc_persediaan' => ($data['acc_persediaan'] ?? null) ?: '1-1301',
-            'acc_biaya_non_inv' => ($data['acc_biaya_non_inv'] ?? null) ?: '6-9001',
+            'acc_hpp' => ($data['acc_hpp'] ?? null) ?: null,
+            'acc_pendapatan_jual' => ($data['acc_pendapatan_jual'] ?? null) ?: null,
+            'acc_pendapatan_jasa' => ($data['acc_pendapatan_jasa'] ?? null) ?: null,
+            'acc_persediaan' => ($data['acc_persediaan'] ?? null) ?: null,
+            'acc_biaya_non_inv' => ($data['acc_biaya_non_inv'] ?? null) ?: null,
+            'acc_retur_jual' => ($data['acc_retur_jual'] ?? null) ?: null,
             'tax_option' => $data['tax_option'] ?? null,
             'tax_ref_code' => $data['tax_ref_code'] ?? null,
         ];

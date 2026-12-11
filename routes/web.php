@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\Akuntansi\AccountController;
+use App\Http\Controllers\Akuntansi\AccountSettingController;
+use App\Http\Controllers\Akuntansi\OpeningBalanceController;
+use App\Http\Controllers\Akuntansi\OpeningReceivableController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DatabaseConnectionController;
 use App\Http\Controllers\HomeController;
@@ -8,8 +12,12 @@ use App\Http\Controllers\Master\ItemToolsController;
 use App\Http\Controllers\Master\RelationMasterController;
 use App\Http\Controllers\Master\SupportingMasterController;
 use App\Http\Controllers\Pengaturan\MasterNumberSettingController;
+use App\Http\Controllers\Persediaan\InventoryDocumentController;
+use App\Http\Controllers\Persediaan\InventoryLookupController;
+use App\Http\Controllers\Persediaan\InventoryReportController;
 use App\Http\Controllers\Pembelian\DebtPaymentController;
 use App\Http\Controllers\Pembelian\LookupController;
+use App\Http\Controllers\Pembelian\OpeningDebtController;
 use App\Http\Controllers\Pembelian\PriceHistoryController;
 use App\Http\Controllers\Pembelian\PurchaseController;
 use App\Http\Controllers\Pembelian\PurchaseOrderController;
@@ -183,6 +191,10 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
             Route::get('/po/{po}', [LookupController::class, 'poDetail'])->name('po.detail');
             Route::get('/faktur', [LookupController::class, 'purchaseList'])->name('faktur');
             Route::get('/faktur/{purchase}', [LookupController::class, 'purchaseDetail'])->name('faktur.detail');
+            Route::get('/serial', [LookupController::class, 'serials'])->name('serial');
+            Route::get('/item/{item}/detail', [LookupController::class, 'itemDetail'])->name('item.detail');
+            Route::put('/item/{item}/harga-jual', [LookupController::class, 'updateSellingPrice'])
+                ->middleware('permission:pembelian.transaksi,edit')->name('item.harga-jual');
         });
 
         // Pesanan Pembelian
@@ -224,13 +236,22 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
         Route::delete('/hutang/{payment}', [DebtPaymentController::class, 'destroy'])->middleware('permission:pembelian.bayar_hutang,delete')->name('hutang.destroy');
         Route::get('/hutang/{payment}/cetak', [DebtPaymentController::class, 'print'])->middleware('permission:pembelian.bayar_hutang,print')->name('hutang.print');
         Route::get('/status-bg', [DebtPaymentController::class, 'bgStatus'])->middleware('permission:pembelian.bayar_hutang,view')->name('bg.index');
+        Route::put('/status-bg', [DebtPaymentController::class, 'updateBgBatch'])->middleware('permission:pembelian.bayar_hutang,edit')->name('bg.batch');
         Route::put('/status-bg/{payment}', [DebtPaymentController::class, 'updateBgStatus'])->middleware('permission:pembelian.bayar_hutang,edit')->name('bg.update');
+
+        // Saldo Awal Hutang
+        Route::get('/saldo-awal-hutang', [OpeningDebtController::class, 'index'])->middleware('permission:pembelian.bayar_hutang,view')->name('saldo-hutang.index');
+        Route::post('/saldo-awal-hutang', [OpeningDebtController::class, 'store'])->middleware('permission:pembelian.bayar_hutang,create')->name('saldo-hutang.store');
+        Route::put('/saldo-awal-hutang/{purchase}', [OpeningDebtController::class, 'update'])->middleware('permission:pembelian.bayar_hutang,edit')->name('saldo-hutang.update');
+        Route::delete('/saldo-awal-hutang/{purchase}', [OpeningDebtController::class, 'destroy'])->middleware('permission:pembelian.bayar_hutang,delete')->name('saldo-hutang.destroy');
     });
 
     // Fase 3B: Modul Penjualan & Kasir POS
     Route::prefix('penjualan')->name('penjualan.')->group(function () {
         Route::prefix('lookup')->name('lookup.')->group(function () {
             Route::get('/item', [SalesLookupController::class, 'item'])->name('item');
+            Route::get('/harga', [SalesLookupController::class, 'price'])->name('harga');
+            Route::get('/serial', [SalesLookupController::class, 'serials'])->name('serial');
             Route::get('/so', [SalesLookupController::class, 'soList'])->name('so');
             Route::get('/so/{so}', [SalesLookupController::class, 'soDetail'])->name('so.detail');
             Route::get('/faktur', [SalesLookupController::class, 'saleList'])->name('faktur');
@@ -259,7 +280,15 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
         Route::get('/kasir', [PosController::class, 'index'])->middleware('permission:penjualan.kasir,view')->name('kasir.index');
         Route::get('/kasir/terminal', [PosController::class, 'terminal'])->middleware('permission:penjualan.kasir,create')->name('kasir.terminal');
         Route::post('/kasir', [PosController::class, 'store'])->middleware('permission:penjualan.kasir,create')->name('kasir.store');
+        Route::delete('/kasir/{sale}', [PosController::class, 'destroy'])->middleware('permission:penjualan.kasir,delete')->name('kasir.destroy');
         Route::get('/kasir/{sale}/struk', [PosController::class, 'receipt'])->middleware('permission:penjualan.kasir,print')->name('kasir.receipt');
+
+        // Kasir: hold/recall (pending cart), point pelanggan
+        Route::get('/kasir/hold', [PosController::class, 'holdIndex'])->middleware('permission:penjualan.kasir,view')->name('kasir.hold.index');
+        Route::post('/kasir/hold', [PosController::class, 'holdStore'])->middleware('permission:penjualan.kasir,create')->name('kasir.hold.store');
+        Route::post('/kasir/hold/{hold}/recall', [PosController::class, 'holdRecall'])->middleware('permission:penjualan.kasir,create')->name('kasir.hold.recall');
+        Route::delete('/kasir/hold/{hold}', [PosController::class, 'holdDestroy'])->middleware('permission:penjualan.kasir,create')->name('kasir.hold.destroy');
+        Route::get('/kasir/point/{customer}', [PosController::class, 'pointInfo'])->middleware('permission:penjualan.kasir,view')->name('kasir.point');
 
         // Retur Penjualan
         Route::get('/retur', [SaleReturnController::class, 'index'])->middleware('permission:penjualan.retur,view')->name('retur.index');
@@ -284,8 +313,77 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
         // History Harga Jual, Point Transaksi, Faktur Pajak Keluaran
         Route::get('/history-harga', [SalesExtraController::class, 'priceHistory'])->middleware('permission:penjualan.history_harga,view')->name('history.index');
         Route::get('/point', [SalesExtraController::class, 'points'])->middleware('permission:penjualan.point,view')->name('point.index');
+        Route::post('/point/ambil', [SalesExtraController::class, 'takePoints'])->middleware('permission:penjualan.point,create')->name('point.take');
+        Route::delete('/point/{trx}', [SalesExtraController::class, 'deleteTakePoints'])->middleware('permission:penjualan.point,delete')->name('point.take.destroy');
         Route::get('/faktur-pajak', [SalesExtraController::class, 'taxExport'])->middleware('permission:penjualan.transaksi,view')->name('tax.index');
         Route::get('/faktur-pajak/csv', [SalesExtraController::class, 'downloadTaxCsv'])->middleware('permission:penjualan.transaksi,view')->name('tax.csv');
+    });
+
+    // Fase 5B: Customer Display (layar kedua kasir)
+    Route::prefix('pos')->name('pos.')->group(function () {
+        Route::get('/customer-display', [PosController::class, 'customerDisplay'])->middleware('permission:penjualan.kasir,view')->name('customer-display');
+        Route::get('/customer-display/state', [PosController::class, 'displayState'])->middleware('permission:penjualan.kasir,view')->name('customer-display.state');
+        Route::post('/customer-display/state', [PosController::class, 'displayPush'])->middleware('permission:penjualan.kasir,create')->name('customer-display.push');
+    });
+
+    // Fase 4: Modul Persediaan
+    Route::prefix('persediaan')->name('persediaan.')->group(function () {
+        Route::prefix('lookup')->name('lookup.')->group(function () {
+            Route::get('/item', [InventoryLookupController::class, 'item'])->name('item');
+            Route::get('/daftar-item', [InventoryLookupController::class, 'itemList'])->name('daftar-item');
+            Route::get('/serial', [InventoryLookupController::class, 'serials'])->name('serial');
+            Route::get('/gudang', [InventoryLookupController::class, 'warehouses'])->name('gudang');
+            Route::get('/stok-gudang', [InventoryLookupController::class, 'warehouseStock'])->name('stok-gudang');
+        });
+
+        // Item Masuk & Item Keluar: daftar + form Tambah/Edit/Hapus/Cetak
+        foreach ([
+            ['MASUK', 'item-masuk', 'persediaan.item_masuk'],
+            ['KELUAR', 'item-keluar', 'persediaan.item_keluar'],
+            ['TRANSFER', 'transfer', 'persediaan.transfer'],
+            ['OPNAME', 'opname', 'persediaan.opname'],
+            ['SALDO_AWAL', 'saldo-awal', 'persediaan.saldo_awal'],
+        ] as [$tipe, $slug, $perm]) {
+            Route::get("/{$slug}", [InventoryDocumentController::class, 'index'])
+                ->defaults('tipe', $tipe)->middleware("permission:{$perm},view")->name("{$slug}.index");
+            Route::get("/{$slug}/baru", [InventoryDocumentController::class, 'create'])
+                ->defaults('tipe', $tipe)->middleware("permission:{$perm},create")->name("{$slug}.create");
+            Route::post("/{$slug}", [InventoryDocumentController::class, 'store'])
+                ->defaults('tipe', $tipe)->middleware("permission:{$perm},create")->name("{$slug}.store");
+            Route::get("/{$slug}/{document}/edit", [InventoryDocumentController::class, 'edit'])
+                ->defaults('tipe', $tipe)->middleware("permission:{$perm},view")->name("{$slug}.edit");
+            Route::put("/{$slug}/{document}", [InventoryDocumentController::class, 'update'])
+                ->defaults('tipe', $tipe)->middleware("permission:{$perm},edit")->name("{$slug}.update");
+            Route::delete("/{$slug}/{document}", [InventoryDocumentController::class, 'destroy'])
+                ->defaults('tipe', $tipe)->middleware("permission:{$perm},delete")->name("{$slug}.destroy");
+            Route::get("/{$slug}/{document}/cetak", [InventoryDocumentController::class, 'print'])
+                ->defaults('tipe', $tipe)->middleware("permission:{$perm},print")->name("{$slug}.print");
+        }
+
+        // Monitoring Stok Minimum & Kontrol Mutasi Barang
+        Route::get('/stok-minimum', [InventoryReportController::class, 'minimumStock'])->middleware('permission:persediaan.stok_minimum,view')->name('stok-minimum.index');
+        Route::get('/stok-minimum/csv', [InventoryReportController::class, 'minimumStockCsv'])->middleware('permission:persediaan.stok_minimum,print')->name('stok-minimum.csv');
+        Route::get('/mutasi', [InventoryReportController::class, 'mutation'])->middleware('permission:persediaan.mutasi,view')->name('mutasi.index');
+        Route::get('/mutasi/csv', [InventoryReportController::class, 'mutationCsv'])->middleware('permission:persediaan.mutasi,print')->name('mutasi.csv');
+    });
+
+    // Fase 3A: Fondasi Akuntansi
+    Route::prefix('akuntansi')->name('akuntansi.')->group(function () {
+        Route::get('/perkiraan', [AccountController::class, 'index'])->middleware('permission:akuntansi.perkiraan,view')->name('perkiraan.index');
+        Route::post('/perkiraan', [AccountController::class, 'store'])->middleware('permission:akuntansi.perkiraan,create')->name('perkiraan.store');
+        Route::put('/perkiraan/{account}', [AccountController::class, 'update'])->middleware('permission:akuntansi.perkiraan,edit')->name('perkiraan.update');
+        Route::delete('/perkiraan/{account}', [AccountController::class, 'destroy'])->middleware('permission:akuntansi.perkiraan,delete')->name('perkiraan.destroy');
+
+        Route::get('/setting-perkiraan', [AccountSettingController::class, 'index'])->middleware('permission:akuntansi.setting,view')->name('setting.index');
+        Route::put('/setting-perkiraan', [AccountSettingController::class, 'update'])->middleware('permission:akuntansi.setting,edit')->name('setting.update');
+
+        Route::get('/saldo-awal-perkiraan', [OpeningBalanceController::class, 'index'])->middleware('permission:akuntansi.saldo_awal,view')->name('saldo-awal.index');
+        Route::put('/saldo-awal-perkiraan', [OpeningBalanceController::class, 'update'])->middleware('permission:akuntansi.saldo_awal,edit')->name('saldo-awal.update');
+
+        Route::get('/saldo-awal-piutang', [OpeningReceivableController::class, 'index'])->middleware('permission:akuntansi.saldo_awal,view')->name('saldo-piutang.index');
+        Route::post('/saldo-awal-piutang', [OpeningReceivableController::class, 'store'])->middleware('permission:akuntansi.saldo_awal,create')->name('saldo-piutang.store');
+        Route::put('/saldo-awal-piutang/{sale}', [OpeningReceivableController::class, 'update'])->middleware('permission:akuntansi.saldo_awal,edit')->name('saldo-piutang.update');
+        Route::delete('/saldo-awal-piutang/{sale}', [OpeningReceivableController::class, 'destroy'])->middleware('permission:akuntansi.saldo_awal,delete')->name('saldo-piutang.destroy');
     });
 
     // Fase 2A: Pengaturan Nomor Master

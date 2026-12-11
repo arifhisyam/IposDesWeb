@@ -1,44 +1,106 @@
-import React from 'react';
-import { router } from '@inertiajs/react';
-import { num, rp } from '../../Pembelian/Shared/money';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { num, rp, tgl } from '../../Pembelian/Shared/money';
+import { loadReceiptSettings, metodeLabel, saveReceiptSettings } from './posShared';
 
-export default function KasirReceipt({ doc }) {
+const qty = (v) => rp(v).replace(/,00$/, '');
+
+/** Struk thermal 58mm / 80mm - siap cetak lewat window.print() (ukuran kertas diatur oleh @page). */
+export default function KasirReceipt({ doc, toko, auto = false }) {
+    const [set, setSet] = useState(() => loadReceiptSettings());
+    const w = set.lebar === 80 ? 72 : 48; // lebar area cetak (mm)
+    const fs = set.lebar === 80 ? 12 : 11;
+
+    const update = (patch) => {
+        const n = { ...set, ...patch };
+        setSet(n);
+        saveReceiptSettings(n);
+    };
+
+    useEffect(() => {
+        if (!auto || !set.autoPrint) return undefined;
+        const t = window.setTimeout(() => window.print(), 450);
+        return () => window.clearTimeout(t);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); router.visit('/penjualan/kasir/terminal'); }
+            else if (e.key.toLowerCase() === 'p') { e.preventDefault(); window.print(); }
+            else if (e.key === 'Escape') router.visit('/penjualan/kasir');
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    const team = useMemo(() => (doc.sales_team || doc.salesTeam || []).map((t) => t.salesperson?.nama).filter(Boolean), [doc]);
+    const payments = doc.payments || [];
+    const items = doc.items || [];
+    const Row = ({ l, r, bold }) => <div className={`flex justify-between gap-2 ${bold ? 'font-bold' : ''}`}><span>{l}</span><span className="whitespace-nowrap">{r}</span></div>;
+    const Line = () => <div className="my-1 border-t border-dashed border-black" />;
+
     return (
-        <div className="min-h-screen bg-[#f1f5f9] p-6 print:bg-white print:p-0">
-            <div className="mx-auto max-w-xs border border-[#cbd5e1] bg-white p-4 font-mono text-[11px] text-black shadow print:border-0 print:shadow-none">
-                <div className="border-b border-dashed border-black pb-2 text-center">
-                    <div className="text-[13px] font-bold">iPos Web 4.0</div>
-                    <div>STRUK PENJUALAN KASIR</div>
-                    <div>{doc.no_transaksi} • {doc.tanggal}</div>
+        <div className="min-h-screen bg-[#e2e8f0] py-4 print:min-h-0 print:bg-white print:p-0">
+            <Head title={`Struk ${doc.no_transaksi}`} />
+            <style>{`@media print { @page { size: ${set.lebar}mm auto; margin: 0; } html, body { background: #fff !important; } }`}</style>
+
+            <div className="mx-auto mb-3 flex max-w-xl flex-wrap items-center justify-center gap-2 px-2 font-sans text-[12px] print:hidden">
+                <label className="flex items-center gap-1">Kertas
+                    <select value={set.lebar} onChange={(e) => update({ lebar: Number(e.target.value) })} className="border border-[#94a3b8] bg-white px-1 py-1">
+                        <option value={58}>58 mm</option><option value={80}>80 mm</option>
+                    </select>
+                </label>
+                <button type="button" onClick={() => window.print()} className="rounded border border-[#94a3b8] bg-white px-3 py-1.5 font-medium">Cetak Struk [P]</button>
+                <button type="button" onClick={() => router.visit('/penjualan/kasir/terminal')} className="rounded border border-[#1d4ed8] bg-[#2563eb] px-3 py-1.5 font-semibold text-white">Transaksi Baru [Enter]</button>
+                <button type="button" onClick={() => router.visit('/penjualan/kasir')} className="rounded border border-[#94a3b8] bg-white px-3 py-1.5">Daftar Kasir [Esc]</button>
+            </div>
+
+            <div className="mx-auto bg-white p-[3mm] font-mono leading-snug text-black shadow print:shadow-none" style={{ width: `${w + 6}mm`, fontSize: `${fs}px` }}>
+                <div className="text-center">
+                    <div className="text-[1.15em] font-bold">{toko || 'iPos Web 4.0'}</div>
+                    <div>STRUK PENJUALAN</div>
                 </div>
-                <div className="border-b border-dashed border-black py-1.5">
-                    <div>Pelanggan: {doc.customer?.nama}</div>
-                    <div>Gudang: {doc.warehouse?.kode}</div>
-                </div>
-                <div className="space-y-1 border-b border-dashed border-black py-2">
-                    {(doc.items || []).map((l) => (
-                        <div key={l.id}>
-                            <div className="font-semibold">{l.item?.nama}</div>
-                            <div className="flex justify-between">
-                                <span>{num(l.qty)} {l.unit?.kode} x {rp(l.harga)}</span>
-                                <span>{rp(l.subtotal)}</span>
-                            </div>
-                        </div>
-                    ))}
-                </div>
-                <div className="space-y-0.5 py-2">
-                    <div className="flex justify-between"><span>Subtotal</span><span>{rp(doc.subtotal)}</span></div>
-                    {Number(doc.potongan || 0) > 0 && <div className="flex justify-between"><span>Potongan</span><span>-{rp(doc.potongan)}</span></div>}
-                    {Number(doc.pajak_nominal || 0) > 0 && <div className="flex justify-between"><span>Pajak</span><span>{rp(doc.pajak_nominal)}</span></div>}
-                    <div className="flex justify-between text-[12px] font-bold"><span>TOTAL</span><span>Rp {rp(doc.total)}</span></div>
-                    <div className="flex justify-between"><span>Bayar ({doc.cara_bayar})</span><span>{rp(doc.bayar)}</span></div>
-                    <div className="flex justify-between font-semibold"><span>Kembali</span><span>{rp(doc.kembalian)}</span></div>
-                    {Number(doc.point_earned || 0) > 0 && <div className="flex justify-between"><span>Point Didapat</span><span>+{num(doc.point_earned)}</span></div>}
-                </div>
-                <div className="mt-3 flex justify-center gap-2 print:hidden">
-                    <button type="button" onClick={() => window.print()} className="border border-gray-400 bg-gray-100 px-3 py-1 font-sans">Cetak Struk</button>
-                    <button type="button" onClick={() => router.visit('/penjualan/kasir/terminal')} className="border border-blue-600 bg-blue-600 px-3 py-1 font-sans text-white">Transaksi Baru</button>
-                </div>
+                <Line />
+                <Row l="No" r={doc.no_transaksi} />
+                <Row l="Tgl" r={tgl(doc.tanggal)} />
+                <Row l="Kasir" r={doc.creator?.username || '-'} />
+                <Row l="Pelanggan" r={doc.customer?.nama || '-'} />
+                {set.tampilSales && team.length > 0 && <Row l="Sales" r={team.join(', ')} />}
+                <Line />
+                {items.map((l) => (
+                    <div key={l.id} className="mb-1">
+                        <div className="font-semibold">{l.item?.nama}</div>
+                        <Row l={`${qty(l.qty)} ${l.unit?.kode || ''} x ${qty(l.harga)}`} r={l.tukar_poin ? 'POINT' : rp(l.subtotal)} />
+                        {Boolean(l.diskon) && !l.tukar_poin && <div className="pl-2 text-[0.9em]">Disk {l.diskon}%</div>}
+                        {Boolean(l.tukar_poin) && <div className="pl-2 text-[0.9em]">Tukar {qty(l.poin_dipakai)} point</div>}
+                    </div>
+                ))}
+                <Line />
+                <Row l="Subtotal" r={rp(doc.subtotal)} />
+                {num(doc.potongan) > 0 && <Row l="Potongan" r={`-${rp(doc.potongan)}`} />}
+                {num(doc.point_redeem_value) > 0 && <Row l={` (tukar ${qty(doc.point_redeemed)} point)`} r="" />}
+                {num(doc.pajak_nominal) > 0 && <Row l={`Pajak ${qty(doc.pajak_persen)}%`} r={rp(doc.pajak_nominal)} />}
+                {num(doc.biaya_lain) > 0 && <Row l="Biaya Lain" r={rp(doc.biaya_lain)} />}
+                <Row l="TOTAL" r={rp(doc.total)} bold />
+                <Line />
+                {payments.length > 0 ? payments.map((p) => (
+                    <Row key={p.id}
+                        l={`${metodeLabel(p.metode)}${p.bank ? ` ${p.bank.kode}` : ''}${p.eMoney || p.e_money ? ` ${(p.eMoney || p.e_money).kode}` : ''}`}
+                        r={rp(p.metode === 'TUNAI' ? p.diterima : p.jumlah)} />
+                )) : <Row l={`Bayar (${doc.cara_bayar})`} r={rp(doc.bayar)} />}
+                <Row l="Kembali" r={rp(doc.kembalian)} bold />
+                {set.tampilPoin && (num(doc.point_earned) > 0 || num(doc.point_redeemed) > 0) && (
+                    <>
+                        <Line />
+                        {num(doc.point_earned) > 0 && <Row l="Point didapat" r={`+${qty(doc.point_earned)}`} />}
+                        {num(doc.point_redeemed) > 0 && <Row l="Point ditukar" r={`-${qty(doc.point_redeemed)}`} />}
+                        <Row l="Sisa point" r={qty(doc.customer?.total_poin)} />
+                    </>
+                )}
+                <Line />
+                {set.catatan && <div className="text-center text-[0.9em]">{set.catatan}</div>}
+                {set.footer && <div className="mt-1 text-center font-semibold">{set.footer}</div>}
+                <div className="mt-2 text-center text-[0.8em]">{doc.komputer ? `${doc.komputer} • ` : ''}{new Date().toLocaleString('id-ID')}</div>
             </div>
         </div>
     );

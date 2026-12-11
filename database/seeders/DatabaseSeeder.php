@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RbacSeeder::class,
             MasterPendukungSeeder::class,
             MasterRelasiSeeder::class,
+            AccountSeeder::class,
         ]);
     }
 }

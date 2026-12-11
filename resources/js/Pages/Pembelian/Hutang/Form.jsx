@@ -64,12 +64,12 @@ export default function Form({ doc, nextNo, kantor, suppliers, banks, eMoneys })
                 <div className="flex-1 overflow-auto border border-[#9fb3c8] bg-white">
                     <table className="w-full border-collapse text-[12px]">
                         <thead className="sticky top-0 bg-gradient-to-b from-white to-[#dfe8f2]"><tr>
-                            {['No Faktur', 'Tanggal', 'Jatuh Tempo', 'Total', 'Retur', 'Sudah Dibayar', 'Sisa Dapat Dibayar', 'Bayar', ''].map((c) => <th key={c} className="border border-[#c4d0de] px-2 py-1 font-normal">{c}</th>)}</tr></thead>
+                            {['No Faktur', 'Tanggal', 'Jatuh Tempo', 'Total', 'DP / Retur', 'Sudah Dibayar', 'Sisa Dapat Dibayar', 'Bayar', ''].map((c) => <th key={c} className="border border-[#c4d0de] px-2 py-1 font-normal">{c}</th>)}</tr></thead>
                         <tbody>
                             {invoices.map((p) => (
                                 <tr key={p.id} className="border-b border-[#e5ebf2]">
-                                    <td className="px-2">{p.no_transaksi}</td><td className="px-2">{tgl(p.tanggal)}</td><td className="px-2">{tgl(p.jatuh_tempo)}</td>
-                                    <td className="px-2 text-right">{rp(p.total)}</td><td className="px-2 text-right">{rp(p.retur_total)}</td><td className="px-2 text-right">{rp(p.terbayar)}</td>
+                                    <td className="px-2">{p.no_transaksi}{p.is_saldo_awal && <span className="ml-1 rounded bg-[#e0e7ff] px-1 text-[10px] text-[#3730a3]">Saldo Awal{p.no_faktur_supplier ? ` ${p.no_faktur_supplier}` : ''}</span>}</td><td className="px-2">{tgl(p.tanggal)}</td><td className="px-2">{tgl(p.jatuh_tempo)}</td>
+                                    <td className="px-2 text-right">{rp(p.total)}</td><td className="px-2 text-right">{rp(Number(p.retur_total) + Number(p.dp_po || 0))}</td><td className="px-2 text-right">{rp(p.terbayar)}</td>
                                     <td className="px-2 text-right">{rp(p.bisa_dibayar)}</td>
                                     <td className="w-36"><input type="number" step="any" value={pay[p.id] ?? ''} onChange={(e) => setPay((x) => ({ ...x, [p.id]: e.target.value }))} className={`${inp} w-full text-right`} /></td>
                                     <td className="w-16 text-center"><button className="text-[11px] underline" onClick={() => setPay((x) => ({ ...x, [p.id]: p.bisa_dibayar }))}>Lunasi</button></td>

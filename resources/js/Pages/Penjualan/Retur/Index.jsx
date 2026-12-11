@@ -9,9 +9,10 @@ export default function SaleReturnIndex({ rows, filters, warehouses }) {
         { key: 'kd', label: 'Kd Pelanggan', render: (r) => r.customer?.kode },
         { key: 'nama', label: 'Nama', render: (r) => r.customer?.nama },
         { key: 'keterangan', label: 'Keterangan' },
-        { key: 'total', label: 'Total', className: 'text-right font-medium', render: (r) => rp(r.total) },
+        { key: 'total', label: 'Total', right: true, render: (r) => rp(r.total) },
         { key: 'u1', label: 'User Buat', render: (r) => r.creator?.username || '-' },
     ];
 
-    return <ListShell title="Daftar Retur Penjualan" basePath="/penjualan/retur" ribbonTab="penjualan" rows={rows} columns={cols} filters={filters} warehouses={warehouses} sortOptions={['tanggal', 'no_transaksi', 'total']} permKey="penjualan.retur" />;
+    return <ListShell title="Daftar Retur Penjualan" tab="Daftar Retur Penjualan" base="/penjualan/retur" rows={rows} columns={cols} filters={filters} warehouses={warehouses}
+        sortOptions={[{ value: 'tanggal', label: 'Tanggal' }, { value: 'no_transaksi', label: 'No Transaksi' }, { value: 'total', label: 'Total' }]} />;
 }

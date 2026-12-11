@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SalesOrder;
 use App\Services\SalesService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class SalesOrderController extends Controller
@@ -37,19 +38,7 @@ class SalesOrderController extends Controller
 
     public function store(Request $r, SalesService $svc)
     {
-        $d = $r->validate([
-            'tanggal' => ['required', 'date'],
-            'tgl_kirim' => ['nullable', 'date'],
-            'customer_id' => ['required', 'exists:customers,id'],
-            'salesperson_id' => ['nullable', 'exists:salespeople,id'],
-            'warehouse_id' => ['required', 'exists:warehouses,id'],
-            'keterangan' => ['nullable', 'string'],
-            'potongan' => ['nullable', 'numeric', 'min:0'],
-            'pajak_persen' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'biaya_lain' => ['nullable', 'numeric', 'min:0'],
-        ] + $this->lineRules());
-
-        $so = $svc->saveSO($d + ['kantor' => $this->kantor($r)], $r->user()?->id);
+        $so = $svc->saveSO($this->validateSO($r) + ['kantor' => $this->kantor($r)], $r->user()?->id);
 
         return redirect()->route('penjualan.so.edit', $so)->with('success', "Pesanan Penjualan {$so->no_transaksi} disimpan.");
     }
@@ -57,25 +46,14 @@ class SalesOrderController extends Controller
     public function edit(SalesOrder $so)
     {
         return Inertia::render('Penjualan/SO/Form', [
-            'doc' => $so->load('items.item:id,kode,nama,is_serial,base_unit_id', 'items.unit:id,kode'),
+            'doc' => $so->load('items.item:id,kode,nama,is_serial,base_unit_id,image_path,tipe', 'items.unit:id,kode')
+                ->append('dp_sisa'),
         ] + $this->lookups());
     }
 
     public function update(Request $r, SalesOrder $so, SalesService $svc)
     {
-        $d = $r->validate([
-            'tanggal' => ['required', 'date'],
-            'tgl_kirim' => ['nullable', 'date'],
-            'customer_id' => ['required', 'exists:customers,id'],
-            'salesperson_id' => ['nullable', 'exists:salespeople,id'],
-            'warehouse_id' => ['required', 'exists:warehouses,id'],
-            'keterangan' => ['nullable', 'string'],
-            'potongan' => ['nullable', 'numeric', 'min:0'],
-            'pajak_persen' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'biaya_lain' => ['nullable', 'numeric', 'min:0'],
-        ] + $this->lineRules());
-
-        $svc->saveSO($d + ['kantor' => $this->kantor($r)], $r->user()?->id, $so);
+        $svc->saveSO($this->validateSO($r) + ['kantor' => $this->kantor($r)], $r->user()?->id, $so);
 
         return back()->with('success', "Pesanan Penjualan {$so->no_transaksi} diperbarui.");
     }
@@ -87,11 +65,33 @@ class SalesOrderController extends Controller
         return back()->with('success', "Pesanan Penjualan {$so->no_transaksi} dibatalkan.");
     }
 
-    public function print(SalesOrder $so)
+    /** Cetak sebagai Pesanan Penjualan (default) atau Penawaran Harga (?jenis=penawaran). */
+    public function print(Request $r, SalesOrder $so)
     {
+        $penawaran = $r->query('jenis') === 'penawaran';
+
         return Inertia::render('Penjualan/Print', [
-            'title' => 'PESANAN PENJUALAN',
-            'doc' => $so->load('customer', 'salesperson', 'warehouse', 'items.item:id,kode,nama', 'items.unit:id,kode'),
+            'title' => $penawaran ? 'PENAWARAN HARGA' : 'PESANAN PENJUALAN',
+            'jenis' => $penawaran ? 'penawaran' : 'pesanan',
+            'doc' => $so->load('customer', 'salesperson', 'warehouse', 'bank:id,nama_bank', 'eMoney:id,kode', 'items.item:id,kode,nama', 'items.unit:id,kode')
+                ->append('dp_sisa'),
         ]);
+    }
+
+    private function validateSO(Request $r): array
+    {
+        return $r->validate([
+            'tanggal' => ['required', 'date'],
+            'tgl_kirim' => ['nullable', 'date'],
+            'berlaku_sampai' => ['nullable', 'date'],
+            'customer_id' => ['required', 'exists:customers,id'],
+            'salesperson_id' => ['nullable', 'exists:salespeople,id'],
+            'warehouse_id' => ['required', 'exists:warehouses,id'],
+            'keterangan' => ['nullable', 'string'],
+            'dp' => ['nullable', 'numeric', 'min:0'],
+            'dp_cara_bayar' => ['nullable', Rule::in(['TUNAI', 'TRANSFER', 'EMONEY'])],
+            'dp_bank_id' => ['nullable', 'exists:banks,id'],
+            'dp_e_money_id' => ['nullable', 'exists:e_moneys,id'],
+        ] + $this->notaRules() + $this->lineRules());
     }
 }

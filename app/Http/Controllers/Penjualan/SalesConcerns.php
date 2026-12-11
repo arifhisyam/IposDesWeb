@@ -43,8 +43,9 @@ trait SalesConcerns
     protected function lookups(): array
     {
         return [
-            'customers' => Customer::orderBy('kode')->get(['id', 'kode', 'nama', 'customer_group_id', 'jatuh_tempo_hari', 'total_poin']),
-            'salespeople' => Salesperson::where('is_active', true)->orderBy('kode')->get(['id', 'kode', 'nama']),
+            'customers' => Customer::with('customerGroup:id,kode,nama,level_harga')->orderBy('kode')
+                ->get(['id', 'kode', 'nama', 'customer_group_id', 'jatuh_tempo_hari', 'total_poin', 'limit_piutang', 'saldo_piutang']),
+            'salespeople' => Salesperson::where('is_active', true)->orderBy('kode')->get(['id', 'kode', 'nama', 'komisi_persen']),
             'warehouses' => Warehouse::orderBy('kode')->get(['id', 'kode', DB::raw('COALESCE(fungsi, kode) as nama')]),
             'banks' => Bank::orderBy('kode')->get(['id', 'kode', 'nama_bank as nama']),
             'eMoneys' => EMoney::orderBy('kode')->get(['id', 'kode as nama', 'keterangan']),
@@ -58,10 +59,22 @@ trait SalesConcerns
             'lines.*.item_id' => ['required', 'integer', 'exists:items,id'],
             'lines.*.unit_id' => ['required', 'integer', 'exists:units,id'],
             'lines.*.qty' => ['required', 'numeric', 'gt:0'],
-            'lines.*.harga' => ['required', 'numeric', 'min:0'],
+            'lines.*.harga' => ['nullable', 'numeric', 'min:0'], // kosong = Multi Harga Jual otomatis
+            'lines.*.sumber_harga' => ['nullable', 'string', 'max:20'],
             'lines.*.diskon' => ['nullable', 'regex:/^\s*\d+([.,]\d+)?(\s*\+\s*\d+([.,]\d+)?)*\s*$/'],
             'lines.*.ref_id' => ['nullable', 'integer'],
             'lines.*.serials' => ['nullable', 'array'],
+        ];
+    }
+
+    /** Field header bersama SO & faktur: diskon nota bertingkat ("5+2") selain potongan nominal. */
+    protected function notaRules(): array
+    {
+        return [
+            'potongan' => ['nullable', 'numeric', 'min:0'],
+            'diskon_nota' => ['nullable', 'regex:/^\s*\d+([.,]\d+)?(\s*\+\s*\d+([.,]\d+)?)*\s*$/'],
+            'pajak_persen' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'biaya_lain' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 

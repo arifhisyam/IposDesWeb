@@ -32,6 +32,7 @@ class Item extends Model
         'is_active',
         'is_serial',
         'no_point',
+        'poin_tukar',
         'stok_minimum',
         'stok_maksimum',
         'stok_awal',
@@ -47,6 +48,7 @@ class Item extends Model
         'acc_pendapatan_jasa',
         'acc_persediaan',
         'acc_biaya_non_inv',
+        'acc_retur_jual',
         'tax_option',
         'tax_ref_code',
     ];
@@ -55,6 +57,7 @@ class Item extends Model
         'is_active' => 'boolean',
         'is_serial' => 'boolean',
         'no_point' => 'boolean',
+        'poin_tukar' => 'float',
         'stok_minimum' => 'decimal:2',
         'stok_maksimum' => 'decimal:2',
         'stok_awal' => 'decimal:2',

@@ -12,6 +12,7 @@ class Bank extends Model
         'no_rekening',
         'atas_nama',
         'biaya_admin',
+        'account_kode',
     ];
 
     protected function casts(): array

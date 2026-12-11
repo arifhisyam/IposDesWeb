@@ -15,8 +15,9 @@ class SaleController extends Controller
 
     public function index(Request $r)
     {
-        $q = Sale::with(['customer:id,kode,nama', 'salesperson:id,kode,nama', 'creator:id,username', 'updater:id,username'])
-            ->where('channel', 'BACKOFFICE');
+        $q = Sale::with(['customer:id,kode,nama', 'salesperson:id,kode,nama', 'salesTeam.salesperson:id,kode,nama', 'creator:id,username', 'updater:id,username'])
+            ->where('channel', 'BACKOFFICE')
+            ->where('is_saldo_awal', false);
 
         $rows = $this->listQuery($q, $r, ['no_transaksi', 'no_faktur_pajak', 'keterangan'], ['no_transaksi', 'tanggal', 'total'])->get();
 
@@ -45,13 +46,18 @@ class SaleController extends Controller
 
     public function edit(Sale $sale)
     {
+        abort_if($sale->is_saldo_awal, 404);
         return Inertia::render('Penjualan/Jual/Form', [
-            'doc' => $sale->load('items.item:id,kode,nama,is_serial,base_unit_id', 'items.unit:id,kode'),
+            'doc' => $sale->load(
+                'items.item:id,kode,nama,is_serial,base_unit_id,image_path,tipe', 'items.unit:id,kode',
+                'salesTeam:id,sale_id,salesperson_id,urutan,porsi_persen,komisi', 'salesOrder:id,no_transaksi,dp,dp_terpakai',
+            ),
         ] + $this->lookups());
     }
 
     public function update(Request $r, Sale $sale, SalesService $svc)
     {
+        abort_if($sale->is_saldo_awal, 404);
         $d = $this->validateSale($r);
         $updated = $svc->updateSale($sale, $d + ['kantor' => $this->kantor($r), 'channel' => $sale->channel], $r->user()?->id);
 
@@ -60,6 +66,7 @@ class SaleController extends Controller
 
     public function destroy(Sale $sale, SalesService $svc)
     {
+        abort_if($sale->is_saldo_awal, 404);
         $no = $sale->no_transaksi;
         $svc->deleteSale($sale);
 
@@ -70,7 +77,7 @@ class SaleController extends Controller
     {
         return Inertia::render('Penjualan/Print', [
             'title' => 'FAKTUR PENJUALAN',
-            'doc' => $sale->load('customer', 'salesperson', 'warehouse', 'items.item:id,kode,nama', 'items.unit:id,kode'),
+            'doc' => $sale->load('customer', 'salesperson', 'warehouse', 'salesTeam.salesperson:id,kode,nama', 'salesOrder:id,no_transaksi', 'items.item:id,kode,nama', 'items.unit:id,kode'),
         ]);
     }
 
@@ -91,9 +98,10 @@ class SaleController extends Controller
             'e_money_id' => ['nullable', 'exists:e_moneys,id'],
             'no_bg' => ['nullable', 'string', 'max:80'],
             'tgl_jatuh_tempo_bg' => ['nullable', 'date'],
-            'potongan' => ['nullable', 'numeric', 'min:0'],
-            'pajak_persen' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'biaya_lain' => ['nullable', 'numeric', 'min:0'],
-        ] + $this->lineRules());
+            'dp_so' => ['nullable', 'numeric', 'min:0'],
+            'sales' => ['nullable', 'array', 'max:'.SalesService::MAX_SALES],
+            'sales.*.salesperson_id' => ['nullable', 'integer', 'exists:salespeople,id'],
+            'sales.*.porsi_persen' => ['nullable', 'numeric', 'min:0', 'max:100'],
+        ] + $this->notaRules() + $this->lineRules());
     }
 }

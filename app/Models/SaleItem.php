@@ -10,6 +10,7 @@ class SaleItem extends Model
 
     protected $casts = [
         'serials' => 'array',
+        'tukar_poin' => 'boolean',
     ];
 
     public function sale() { return $this->belongsTo(Sale::class); }

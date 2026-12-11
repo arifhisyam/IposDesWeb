@@ -47,12 +47,18 @@ function BarcodeSvg({ value = '0000' }) {
 
 export default function BarcodePage({ items = [], templates = [] }) {
     const { flash } = usePage().props;
-    const [printMode, setPrintMode] = useState('one_item');
+    // ?items=1,2,3&qty=5 -> langsung pilih item tsb (dipakai tombol Cetak Barcode di form Pembelian)
+    const preset = useMemo(() => {
+        const q = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : new URLSearchParams();
+        const ids = (q.get('items') || '').split(',').map(Number).filter((id) => items.some((i) => i.id === id));
+        return { ids, qty: Number(q.get('qty')) || null };
+    }, [items]);
+    const [printMode, setPrintMode] = useState(preset.ids.length > 1 ? 'multi_item' : 'one_item');
     const [selectedTemplateId, setSelectedTemplateId] = useState(templates[0]?.id || null);
-    const [selectedItemId, setSelectedItemId] = useState(items[0]?.id || '');
-    const [selectedMultiIds, setSelectedMultiIds] = useState([]);
+    const [selectedItemId, setSelectedItemId] = useState(preset.ids[0] || items[0]?.id || '');
+    const [selectedMultiIds, setSelectedMultiIds] = useState(preset.ids);
     const [sourceColumn, setSourceColumn] = useState('kode'); // kode | barcode
-    const [qty, setQty] = useState(10);
+    const [qty, setQty] = useState(preset.qty || 10);
     const [previewOpen, setPreviewOpen] = useState(false);
     const [templateModalOpen, setTemplateModalOpen] = useState(false);
 

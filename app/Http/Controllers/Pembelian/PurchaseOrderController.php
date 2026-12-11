@@ -26,7 +26,35 @@ class PurchaseOrderController extends Controller
 
     public function create(Request $r)
     {
-        return Inertia::render('Pembelian/PO/Form', ['doc' => null, 'nextNo' => $this->nextNo('PO', $r), 'kantor' => $this->kantor($r)] + $this->lookups());
+        return Inertia::render('Pembelian/PO/Form', [
+            'doc' => null, 'prefill' => $this->prefillFromPlan($r), 'nextNo' => $this->nextNo('PO', $r), 'kantor' => $this->kantor($r),
+        ] + $this->lookups());
+    }
+
+    /** Rencana PO dari Monitoring Stok Minimum: ?items[][item_id]=..&items[][qty]=..&supplier_id=..&warehouse_id=.. */
+    private function prefillFromPlan(Request $r): ?array
+    {
+        $rows = collect((array) $r->query('items', []))
+            ->filter(fn ($x) => is_array($x) && ! empty($x['item_id']) && (float) ($x['qty'] ?? 0) > 0)
+            ->take(200);
+        if ($rows->isEmpty()) {
+            return null;
+        }
+        $items = \App\Models\Item::query()->whereIn('id', $rows->pluck('item_id'))->get(['id', 'kode', 'nama', 'is_serial', 'base_unit_id', 'harga_pokok'])->keyBy('id');
+
+        return [
+            'supplier_id' => $r->query('supplier_id') ?: null,
+            'warehouse_id' => $r->query('warehouse_id') ?: null,
+            'keterangan' => 'Rencana PO dari Stok Minimum',
+            'items' => $rows->filter(fn ($x) => isset($items[$x['item_id']]))->values()->map(fn ($x, $i) => [
+                'id' => 'plan-'.$i,
+                'item_id' => (int) $x['item_id'],
+                'item' => $items[$x['item_id']]->only(['kode', 'nama', 'is_serial']),
+                'unit_id' => $items[$x['item_id']]->base_unit_id,
+                'qty' => (float) $x['qty'],
+                'harga' => (float) $items[$x['item_id']]->harga_pokok,
+            ])->all(),
+        ];
     }
 
     public function store(Request $r)
@@ -72,6 +100,8 @@ class PurchaseOrderController extends Controller
             'supplier_id' => ['required', 'exists:suppliers,id'], 'warehouse_id' => ['required', 'exists:warehouses,id'],
             'keterangan' => ['nullable', 'string', 'max:255'], 'potongan' => ['nullable', 'numeric', 'min:0'],
             'pajak_persen' => ['nullable', 'numeric', 'between:0,100'], 'biaya_lain' => ['nullable', 'numeric', 'min:0'],
+            'dp' => ['nullable', 'numeric', 'min:0'], 'dp_cara_bayar' => ['nullable', 'in:TUNAI,TRANSFER,EMONEY'],
+            'dp_bank_id' => ['nullable', 'exists:banks,id'], 'dp_e_money_id' => ['nullable', 'exists:e_moneys,id'],
         ] + $this->lineRules()) + ['kantor' => $this->kantor($r)];
     }
 }

@@ -10,8 +10,8 @@ class InventoryDocument extends Model
 {
     public const PREFIXES = [
         'SALDO_AWAL' => 'SA',
-        'MASUK' => 'IM',
-        'KELUAR' => 'IK',
+        'MASUK' => 'PN',
+        'KELUAR' => 'PG',
         'OPNAME' => 'OP',
         'TRANSFER' => 'TF',
     ];
@@ -27,6 +27,17 @@ class InventoryDocument extends Model
     /** Daftar akun sementara; diganti tabel akun di Fase 5. */
     public const ACCOUNTS = [
         '5-2200' => 'PENGATURAN PERSEDIAAN',
+        '5-2201' => 'ITEM MASUK',
+        '5-2202' => 'ITEM KELUAR',
+    ];
+
+    /** Kode akun bawaan per tipe dokumen. */
+    public const DEFAULT_ACCOUNT = [
+        'SALDO_AWAL' => '5-2200',
+        'OPNAME' => '5-2200',
+        'MASUK' => '5-2201',
+        'KELUAR' => '5-2202',
+        'TRANSFER' => '5-2200',
     ];
 
     protected $fillable = [

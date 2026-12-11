@@ -84,8 +84,20 @@ class ReceivablePaymentController extends Controller
             $q->where('no_bg', 'like', '%'.$r->query('nomor').'%');
         }
 
+        $today = now()->toDateString();
+        $rows = $q->get()->map(function ($p) use ($today) {
+            // "Jatuh Tempo": BG/Cek belum diproses (Pending) yang tanggal jatuh temponya sudah tiba.
+            $p->status_tampil = $p->status === 'Pending' && $p->tgl_jatuh_tempo_bg && $p->tgl_jatuh_tempo_bg->toDateString() <= $today
+                ? 'Jatuh Tempo' : $p->status;
+
+            return $p;
+        });
+        if ($r->filled('status')) {
+            $rows = $rows->where('status_tampil', $r->query('status'))->values();
+        }
+
         return Inertia::render('Penjualan/Piutang/StatusBg', [
-            'rows' => $q->get(),
+            'rows' => $rows,
             'filters' => $r->all(),
             'customers' => $this->lookups()['customers'],
         ]);

@@ -12,6 +12,7 @@ class EMoney extends Model
         'kode',
         'keterangan',
         'biaya_admin',
+        'account_kode',
     ];
 
     protected function casts(): array

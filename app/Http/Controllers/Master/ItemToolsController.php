@@ -7,7 +7,7 @@ use App\Models\BarcodeTemplate;
 use App\Models\Brand;
 use App\Models\Item;
 use App\Models\PeriodDiscount;
-use App\Models\StockMovement;
+use App\Services\StockMovementService;
 use App\Models\Warehouse;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
@@ -47,56 +47,15 @@ class ItemToolsController extends Controller
         if ($selectedItem) {
             $start = Carbon::create($year, $month, 1, 0, 0, 0)->startOfMonth();
             $end = $start->copy()->endOfMonth();
+            $wh = $warehouseId !== 'all' && is_numeric($warehouseId) ? (int) $warehouseId : null;
 
-            $baseQuery = StockMovement::query()
-                ->where('item_id', $selectedItem->id)
-                ->when($warehouseId !== 'all' && is_numeric($warehouseId), fn ($q) => $q->where('warehouse_id', (int) $warehouseId));
-
-            $priorAgg = (clone $baseQuery)
-                ->where('tanggal', '<', $start)
-                ->selectRaw('COALESCE(SUM(qty_masuk), 0) as masuk, COALESCE(SUM(qty_keluar), 0) as keluar')
-                ->first();
-
-            $hasExplicitSaldoAwal = (clone $baseQuery)->where('tipe', 'SALDO_AWAL')->exists();
-            $initialBaseline = $hasExplicitSaldoAwal ? 0.0 : (float) $selectedItem->stok_awal;
-
-            $saldoAwal = $initialBaseline + (float) ($priorAgg->masuk ?? 0) - (float) ($priorAgg->keluar ?? 0);
-            $runningSaldo = $saldoAwal;
-            $totalMasuk = 0.0;
-            $totalKeluar = 0.0;
-
-            $rows = (clone $baseQuery)
-                ->whereBetween('tanggal', [$start, $end])
-                ->orderBy('tanggal')
-                ->orderBy('id')
-                ->get();
-
-            foreach ($rows as $row) {
-                $masuk = (float) $row->qty_masuk;
-                $keluar = (float) $row->qty_keluar;
-                $runningSaldo += $masuk - $keluar;
-                $totalMasuk += $masuk;
-                $totalKeluar += $keluar;
-
-                $movements[] = [
-                    'id' => $row->id,
-                    'no_transaksi' => $row->no_transaksi,
-                    'kantor' => $row->kantor,
-                    'tanggal' => $row->tanggal->format('Y-m-d H:i'),
-                    'tipe' => $row->tipe,
-                    'keterangan' => $row->keterangan,
-                    'qty_masuk' => $masuk,
-                    'qty_keluar' => $keluar,
-                    'saldo' => round($runningSaldo, 2),
-                    'relasi_nama' => $row->relasi_nama,
-                ];
-            }
-
+            $ledger = app(StockMovementService::class)->ledger($selectedItem->id, $wh, $start, $end);
+            $movements = $ledger['rows'];
             $summary = [
-                'saldo_awal' => round($saldoAwal, 2),
-                'total_masuk' => round($totalMasuk, 2),
-                'total_keluar' => round($totalKeluar, 2),
-                'saldo_akhir' => round($runningSaldo, 2),
+                'saldo_awal' => $ledger['saldo_awal'],
+                'total_masuk' => $ledger['total_masuk'],
+                'total_keluar' => $ledger['total_keluar'],
+                'saldo_akhir' => $ledger['saldo_akhir'],
             ];
         }
 

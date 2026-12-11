@@ -21,7 +21,9 @@ class PriceHistoryController extends Controller
                 ->join('suppliers', 'suppliers.id', '=', 'purchases.supplier_id')
                 ->join('items', 'items.id', '=', 'purchase_items.item_id')
                 ->join('units', 'units.id', '=', 'purchase_items.unit_id')
-                ->whereBetween('purchases.tanggal', [$r->query('dari', now()->startOfMonth()->toDateString()), $r->query('sampai', now()->toDateString())]);
+                // tanggal disimpan sebagai "Y-m-d 00:00:00": bandingkan per tanggal agar hari terakhir ikut
+                ->whereDate('purchases.tanggal', '>=', $r->query('dari', now()->startOfMonth()->toDateString()))
+                ->whereDate('purchases.tanggal', '<=', $r->query('sampai', now()->toDateString()));
             if ($r->filled('item_dari')) {
                 $q->where('items.kode', '>=', $r->query('item_dari'));
             }

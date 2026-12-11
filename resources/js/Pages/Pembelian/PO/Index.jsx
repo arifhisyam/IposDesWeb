@@ -2,7 +2,8 @@ import React from 'react';
 import ListShell from '../Shared/ListShell';
 import { rp, tgl } from '../Shared/money';
 
-const statusLabel = (r) => (r.status === 'Open' && Number(r.jumlah_terima) === 0 ? 'Open' : r.status);
+const STATUS = { Open: 'Dipesan', Sebagian: 'Sebagian Diterima', Selesai: 'Selesai', Batal: 'Batal' };
+const statusLabel = (r) => STATUS[r.status] || r.status;
 
 export default function Index({ rows, filters, warehouses }) {
     return (

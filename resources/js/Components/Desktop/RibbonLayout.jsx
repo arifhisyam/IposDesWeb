@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { BITMAPS } from './AssetMap';
 
@@ -67,6 +67,7 @@ const DEFAULT_RIBBON_TABS = [
                 items: [
                     { key: 'bayar-hutang', label: 'Daftar Pembayaran', icon: BITMAPS.info, large: true, perm: 'pembelian.bayar_hutang' },
                     { key: 'status-bg', label: 'Status Lunas BG/Cek', icon: BITMAPS.statusBg ?? BITMAPS.info, large: true, perm: 'pembelian.bayar_hutang' },
+                    { key: 'saldo-hutang', label: 'Saldo Awal Hutang', icon: BITMAPS.supplier, large: true, perm: 'pembelian.bayar_hutang' },
                 ],
             },
             {
@@ -113,12 +114,23 @@ const DEFAULT_RIBBON_TABS = [
         label: 'Persediaan',
         groups: [
             {
-                title: 'Stok & Mutasi',
+                title: 'Penyesuaian',
                 items: [
-                    { key: 'opname', label: 'Opname Stok', icon: BITMAPS.opname, large: true, perm: 'persediaan.opname' },
-                    { key: 'item-masuk', label: 'Item Masuk', icon: BITMAPS.tambah, perm: 'persediaan.item_masuk' },
-                    { key: 'item-keluar', label: 'Item Keluar', icon: BITMAPS.hapus, perm: 'persediaan.item_keluar' },
-                    { key: 'transfer', label: 'Transfer Gudang', icon: BITMAPS.refresh, perm: 'persediaan.transfer' },
+                    { key: 'item-masuk', label: 'Daftar Item Masuk', icon: BITMAPS.itemMasuk, large: true, perm: 'persediaan.item_masuk' },
+                    { key: 'item-keluar', label: 'Daftar Item Keluar', icon: BITMAPS.itemKeluar, large: true, perm: 'persediaan.item_keluar' },
+                    { key: 'opname', label: 'Stok Opname', icon: BITMAPS.opname, large: true, perm: 'persediaan.opname' },
+                    { key: 'saldo-awal', label: 'Saldo Awal Item', icon: BITMAPS.saldoAwal, large: true, perm: 'persediaan.saldo_awal' },
+                ],
+            },
+            {
+                title: 'Transfer',
+                items: [{ key: 'transfer', label: 'Transfer Item', icon: BITMAPS.transferItem, large: true, perm: 'persediaan.transfer' }],
+            },
+            {
+                title: 'Kontrol',
+                items: [
+                    { key: 'stok-minimum', label: 'Stok Minimum', icon: BITMAPS.stokMinimum, large: true, perm: 'persediaan.stok_minimum' },
+                    { key: 'mutasi', label: 'Mutasi Item', icon: BITMAPS.mutasiItem, large: true, perm: 'persediaan.mutasi' },
                 ],
             },
         ],
@@ -133,6 +145,15 @@ const DEFAULT_RIBBON_TABS = [
                     { key: 'perkiraan', label: 'Daftar Perkiraan', icon: BITMAPS.perkiraan, large: true, perm: 'akuntansi.perkiraan' },
                     { key: 'jurnal', label: 'Daftar Jurnal', icon: BITMAPS.jurnal, large: true, perm: 'akuntansi.jurnal' },
                     { key: 'buku-besar', label: 'Buku Besar', icon: BITMAPS.bukuBesar, large: true, perm: 'laporan.keuangan' },
+                ],
+            },
+            {
+                title: 'Saldo Awal & Setting',
+                items: [
+                    { key: 'saldo-awal-perkiraan', label: 'Saldo Awal Perkiraan', icon: BITMAPS.saldoAwal, large: true, perm: 'akuntansi.saldo_awal' },
+                    { key: 'saldo-awal-piutang', label: 'Saldo Awal Piutang', icon: BITMAPS.pelanggan, large: true, perm: 'akuntansi.saldo_awal' },
+                    { key: 'saldo-hutang', label: 'Saldo Awal Hutang', icon: BITMAPS.supplier, large: true, perm: 'pembelian.bayar_hutang' },
+                    { key: 'setting-perkiraan', label: 'Setting Perkiraan', icon: BITMAPS.pengaturan, large: true, perm: 'akuntansi.setting' },
                 ],
             },
         ],
@@ -178,6 +199,63 @@ const DEFAULT_RIBBON_TABS = [
     },
 ];
 
+// ---------------------------------------------------------------- Tab kerja (MDI) ala iPos desktop
+const TABS_KEY = 'ipos.workspaceTabs';
+const HOME_TAB = { label: 'Menu Utama', url: '/' };
+
+function loadTabs() {
+    try {
+        const raw = JSON.parse(window.sessionStorage.getItem(TABS_KEY));
+        if (Array.isArray(raw)) {
+            return raw.filter((t) => t && t.label);
+        }
+    } catch {
+        // abaikan: pakai default
+    }
+    return [HOME_TAB];
+}
+
+function saveTabs(tabs) {
+    try {
+        window.sessionStorage.setItem(TABS_KEY, JSON.stringify(tabs));
+    } catch {
+        // abaikan: storage tidak tersedia
+    }
+}
+
+function clearTabs() {
+    try {
+        window.sessionStorage.removeItem(TABS_KEY);
+    } catch {
+        // abaikan
+    }
+}
+
+/** Pastikan "Menu Utama" selalu pertama dan tab aktif tercatat dengan URL terbarunya. */
+function syncTabs(prev, label, url) {
+    let list = prev.filter((t) => t && t.label);
+    if (!list.some((t) => t.label === HOME_TAB.label)) {
+        list = [HOME_TAB, ...list];
+    }
+    const target = label === HOME_TAB.label ? HOME_TAB.url : url;
+    return list.some((t) => t.label === label)
+        ? list.map((t) => (t.label === label ? { ...t, url: target } : t))
+        : [...list, { label, url: target }];
+}
+
+/** Menutup tab kerja (tombol Tutup / tanda ×) lalu pindah ke tab sebelumnya. */
+export function closeWorkspaceTab(label) {
+    const tabs = syncTabs(loadTabs(), label, '/');
+    const idx = tabs.findIndex((t) => t.label === label);
+    if (label === HOME_TAB.label || idx < 1) {
+        router.visit('/');
+        return;
+    }
+    const next = tabs.filter((t) => t.label !== label);
+    saveTabs(next);
+    router.visit(next[idx - 1]?.url || '/');
+}
+
 /**
  * Base desktop MDI-like layout matching Tampilan Awal Setelah Login/Menu Utama Setelah Login.png.
  */
@@ -194,7 +272,9 @@ export default function RibbonLayout({
     onMenuSelect = null,
     children,
 }) {
-    const pageProps = usePage().props || {};
+    const page = usePage();
+    const pageProps = page.props || {};
+    const pageUrl = page.url || '/';
     const authUser = pageProps.auth?.user;
     const permissions = pageProps.auth?.permissions || {};
     const activeConn = pageProps.activeConnection || {};
@@ -206,6 +286,20 @@ export default function RibbonLayout({
 
     const [activeRibbon, setActiveRibbon] = useState(initialRibbon);
     const [collapsed, setCollapsed] = useState(false);
+    const [tabs, setTabs] = useState(() => syncTabs(loadTabs(), activeWorkspaceTab, pageUrl));
+
+    useEffect(() => {
+        setTabs((prev) => {
+            const next = syncTabs(prev, activeWorkspaceTab, pageUrl);
+            saveTabs(next);
+            return next;
+        });
+    }, [activeWorkspaceTab, pageUrl]);
+
+    const doLogout = () => {
+        clearTabs();
+        router.post('/logout');
+    };
 
     const currentRibbon = DEFAULT_RIBBON_TABS.find((t) => t.id === activeRibbon) || DEFAULT_RIBBON_TABS[0];
 
@@ -248,6 +342,7 @@ export default function RibbonLayout({
         'history-harga': '/pembelian/history-harga',
         'bayar-hutang': '/pembelian/hutang',
         'status-bg': '/pembelian/status-bg',
+        'saldo-hutang': '/pembelian/saldo-awal-hutang',
         so: '/penjualan/so',
         jual: '/penjualan/jual',
         kasir: '/penjualan/kasir',
@@ -257,6 +352,17 @@ export default function RibbonLayout({
         'retur-jual': '/penjualan/retur',
         'point-transaksi': '/penjualan/point',
         'faktur-pajak': '/penjualan/faktur-pajak',
+        'item-masuk': '/persediaan/item-masuk',
+        'item-keluar': '/persediaan/item-keluar',
+        transfer: '/persediaan/transfer',
+        opname: '/persediaan/opname',
+        'saldo-awal': '/persediaan/saldo-awal',
+        'stok-minimum': '/persediaan/stok-minimum',
+        mutasi: '/persediaan/mutasi',
+        perkiraan: '/akuntansi/perkiraan',
+        'setting-perkiraan': '/akuntansi/setting-perkiraan',
+        'saldo-awal-perkiraan': '/akuntansi/saldo-awal-perkiraan',
+        'saldo-awal-piutang': '/akuntansi/saldo-awal-piutang',
     };
 
     const handleItemClick = (item) => {
@@ -265,7 +371,7 @@ export default function RibbonLayout({
             return;
         }
         if (item.key === 'logout') {
-            router.post('/logout');
+            doLogout();
         } else if (ROUTE_MAP[item.key]) {
             router.visit(ROUTE_MAP[item.key]);
         } else {
@@ -318,7 +424,7 @@ export default function RibbonLayout({
                         {authUser && (
                             <button
                                 type="button"
-                                onClick={() => router.post('/logout')}
+                                onClick={doLogout}
                                 title="Keluar / Ganti User"
                                 className="flex h-5 items-center gap-1 rounded px-1.5 text-[11px] text-[#334155] hover:bg-white/80"
                             >
@@ -396,11 +502,36 @@ export default function RibbonLayout({
                     </div>
                 )}
 
-                {/* Open Workspace Tabs */}
+                {/* Open Workspace Tabs (MDI) */}
                 <div className="flex items-end border-t border-[#c4d0de] bg-[#dce6f2] px-1.5 pt-1">
-                    <div className="rounded-t border border-b-0 border-[#b6c4d4] bg-white px-3 py-0.5 text-[11px] font-medium text-[#1e293b]">
-                        {activeWorkspaceTab}
+                    <div className="flex min-w-0 flex-1 items-end gap-px overflow-x-auto">
+                        {tabs.map((tab) => {
+                            const active = tab.label === activeWorkspaceTab;
+                            return (
+                                <button
+                                    key={tab.label}
+                                    type="button"
+                                    onClick={() => !active && router.visit(tab.url || '/')}
+                                    className={`whitespace-nowrap border border-b-0 px-2 py-[3px] text-[11.5px] ${
+                                        active
+                                            ? 'border-[#8fa3b8] bg-white text-[#0f172a]'
+                                            : 'border-[#b6c4d4] bg-gradient-to-b from-[#f4f7fb] to-[#dfe7f1] text-[#1e293b] hover:bg-[#fff8dc]'
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            );
+                        })}
                     </div>
+                    <button
+                        type="button"
+                        title="Tutup tab"
+                        disabled={activeWorkspaceTab === HOME_TAB.label}
+                        onClick={() => closeWorkspaceTab(activeWorkspaceTab)}
+                        className="mb-0.5 ml-2 px-1.5 text-[14px] font-bold leading-none text-[#1e293b] hover:text-[#e11d48] disabled:opacity-30"
+                    >
+                        ×
+                    </button>
                 </div>
             </header>
 

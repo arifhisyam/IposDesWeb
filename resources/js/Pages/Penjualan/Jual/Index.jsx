@@ -1,22 +1,30 @@
 import React from 'react';
 import ListShell from '../../Pembelian/Shared/ListShell';
-import { rp } from '../../Pembelian/Shared/money';
+import { rp, tgl } from '../../Pembelian/Shared/money';
+
+const salesNames = (r) => (r.sales_team?.length
+    ? r.sales_team.map((t) => t.salesperson?.nama).filter(Boolean).join(', ')
+    : r.salesperson?.nama) || '-';
 
 export default function SaleIndex({ rows, filters, warehouses }) {
-    const cols = [
-        { key: 'no_transaksi', label: 'No Transaksi' },
-        { key: 'tanggal', label: 'Tanggal' },
-        { key: 'kd', label: 'Kd Pelanggan', render: (r) => r.customer?.kode },
-        { key: 'nama', label: 'Nama', render: (r) => r.customer?.nama },
-        { key: 'sales', label: 'Sales', render: (r) => r.salesperson?.nama || '-' },
-        { key: 'no_faktur_pajak', label: 'No Faktur Pajak' },
-        { key: 'cara_bayar', label: 'Cara Bayar' },
-        { key: 'status_bayar', label: 'Status' },
-        { key: 'total', label: 'Total', className: 'text-right font-medium', render: (r) => rp(r.total) },
-        { key: 'sisa_piutang', label: 'Sisa Piutang', className: 'text-right', render: (r) => rp(r.sisa_piutang) },
-        { key: 'komputer', label: 'Komputer' },
-        { key: 'u1', label: 'User Buat', render: (r) => r.creator?.username || '-' },
-    ];
-
-    return <ListShell title="Daftar Penjualan" basePath="/penjualan/jual" ribbonTab="penjualan" rows={rows} columns={cols} filters={filters} warehouses={warehouses} sortOptions={['tanggal', 'no_transaksi', 'total']} permKey="penjualan.transaksi" />;
+    return (
+        <ListShell title="Daftar Penjualan" tab="Daftar Penjualan" base="/penjualan/jual" rows={rows} filters={filters} warehouses={warehouses}
+            sortOptions={[{ value: 'tanggal', label: 'Tanggal' }, { value: 'no_transaksi', label: 'No Transaksi' }, { value: 'total', label: 'Total' }]}
+            columns={[
+                { key: 'no_transaksi', label: 'No Transaksi' },
+                { key: 'tanggal', label: 'Tanggal', render: (r) => tgl(r.tanggal) },
+                { key: 'kd', label: 'Kd Pelanggan', render: (r) => r.customer?.kode },
+                { key: 'nama', label: 'Nama', render: (r) => r.customer?.nama },
+                { key: 'sales', label: 'Sales', render: salesNames },
+                { key: 'mata_uang', label: 'Mata Uang' },
+                { key: 'no_faktur_pajak', label: 'No Faktur Pajak' },
+                { key: 'keterangan', label: 'Keterangan' },
+                { key: 'total', label: 'Total', right: true, render: (r) => rp(r.total) },
+                { key: 'sisa_piutang', label: 'Sisa Piutang', right: true, render: (r) => rp(r.sisa_piutang) },
+                { key: 'komputer', label: 'Komputer' },
+                { key: 'u1', label: 'User Buat', render: (r) => r.creator?.username || '-' },
+                { key: 'u2', label: 'User Ubah', render: (r) => r.updater?.username || '-' },
+            ]}
+        />
+    );
 }

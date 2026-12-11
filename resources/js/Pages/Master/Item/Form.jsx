@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import RibbonLayout from '../../../Components/Desktop/RibbonLayout';
 import ActionToolbar from '../../../Components/Desktop/ActionToolbar';
@@ -44,6 +44,25 @@ const PRICE_MODES = [
     },
 ];
 
+function readCookie(name) {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/[-.]/g, '\\$&') + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+}
+
+function appendFormData(fd, value, key) {
+    if (value instanceof File || value instanceof Blob) {
+        fd.append(key, value);
+    } else if (Array.isArray(value)) {
+        value.forEach((v, i) => appendFormData(fd, v, `${key}[${i}]`));
+    } else if (value !== null && typeof value === 'object') {
+        Object.entries(value).forEach(([k, v]) => appendFormData(fd, v, key ? `${key}[${k}]` : k));
+    } else if (typeof value === 'boolean') {
+        fd.append(key, value ? '1' : '0');
+    } else {
+        fd.append(key, value === null || value === undefined ? '' : String(value));
+    }
+}
+
 function calcEffectiveTieredDiscount(basePrice, pot1, pot2, pot3, pot4) {
     let price = Number(basePrice || 0);
     [pot1, pot2, pot3, pot4].forEach((p) => {
@@ -58,7 +77,17 @@ function calcEffectiveTieredDiscount(basePrice, pot1, pot2, pot3, pot4) {
     return { net, discAmt, effPct };
 }
 
-export default function ItemForm({
+/**
+ * Isi form Data Item (tab kiri + konten + tombol Simpan/Batal/Tutup).
+ * variant 'page'  : dipakai di halaman /master/item/baru & edit (via Inertia).
+ * variant 'modal' : dipakai di dialog bertumpuk (mis. dari Daftar Item -> Tambah),
+ *                   simpan lewat fetch JSON lalu memanggil onSaved(item).
+ */
+export function ItemFormPanel({
+    variant = 'page',
+    onSaved,
+    onClose,
+    onReset,
     item = null,
     nextCode = '',
     units = [],
@@ -68,9 +97,14 @@ export default function ItemForm({
     suppliers = [],
     customerGroups = [],
     componentItems = [],
+    accounts = [],
 }) {
     const isEdit = Boolean(item?.id);
-    const { errors, flash } = usePage().props;
+    const isModal = variant === 'modal';
+    const pageProps = usePage().props;
+    const [localErrors, setLocalErrors] = useState({});
+    const errors = isModal ? localErrors : pageProps.errors;
+    const flash = isModal ? null : pageProps.flash;
     const fileInputRef = useRef(null);
 
     const [activeTab, setActiveTab] = useState('umum');
@@ -92,6 +126,7 @@ export default function ItemForm({
         is_active: item ? Boolean(item.is_active) : true,
         is_serial: item ? Boolean(item.is_serial) : false,
         no_point: item ? Boolean(item.no_point) : false,
+        poin_tukar: item?.poin_tukar ?? 0,
         stok_minimum: item?.stok_minimum ?? 0,
         stok_maksimum: item?.stok_maksimum ?? 0,
         stok_awal: item?.stok_awal ?? 0,
@@ -101,11 +136,12 @@ export default function ItemForm({
         margin_persen: item?.margin_persen ?? 0,
         harga_jual_default: item?.harga_jual_default ?? 0,
         tiered_discount: item?.tiered_discount || '',
-        acc_hpp: item?.acc_hpp || '5-1100',
-        acc_pendapatan_jual: item?.acc_pendapatan_jual || '4-1100',
-        acc_pendapatan_jasa: item?.acc_pendapatan_jasa || '4-2000',
-        acc_persediaan: item?.acc_persediaan || '1-1301',
-        acc_biaya_non_inv: item?.acc_biaya_non_inv || '6-9001',
+        acc_hpp: item?.acc_hpp || '',
+        acc_pendapatan_jual: item?.acc_pendapatan_jual || '',
+        acc_pendapatan_jasa: item?.acc_pendapatan_jasa || '',
+        acc_persediaan: item?.acc_persediaan || '',
+        acc_biaya_non_inv: item?.acc_biaya_non_inv || '',
+        acc_retur_jual: item?.acc_retur_jual || '',
         tax_option: item?.tax_option || 'Kena Pajak (PPN)',
         tax_ref_code: item?.tax_ref_code || '',
     });
@@ -240,24 +276,91 @@ export default function ItemForm({
             payload._method = 'put';
         }
 
+        if (isModal) {
+            const fd = new FormData();
+            appendFormData(fd, payload, '');
+            setLocalErrors({});
+            fetch(isEdit ? `/master/item/${item.id}` : '/master/item', {
+                method: 'POST',
+                body: fd,
+                credentials: 'same-origin',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-XSRF-TOKEN': readCookie('XSRF-TOKEN'),
+                },
+            })
+                .then(async (res) => {
+                    const body = await res.json().catch(() => ({}));
+                    if (res.status === 422) {
+                        const errs = {};
+                        Object.entries(body.errors || {}).forEach(([k, v]) => {
+                            errs[k] = Array.isArray(v) ? v[0] : v;
+                        });
+                        setLocalErrors(errs);
+                        return;
+                    }
+                    if (!res.ok) {
+                        setLocalErrors({ _: body.message || `Gagal menyimpan (HTTP ${res.status}).` });
+                        return;
+                    }
+                    onSaved?.(body.item || null, body.message);
+                })
+                .catch(() => setLocalErrors({ _: 'Gagal menghubungi server.' }))
+                .finally(() => setSaving(false));
+            return;
+        }
+
         router.post(isEdit ? `/master/item/${item.id}` : '/master/item', payload, {
             forceFormData: true,
             onFinish: () => setSaving(false),
         });
     };
 
+    const handleCancel = () => {
+        if (isModal) {
+            onReset?.();
+        } else {
+            router.visit('/master/item');
+        }
+    };
+
+    const handleClose = () => {
+        if (isModal) {
+            onClose?.();
+        } else {
+            router.visit('/master/item');
+        }
+    };
+
+    // [F11] Simpan, [F12] Batal, [CTRL+END] Tutup (Esc juga menutup bila dialog)
+    const submitRef = useRef(null);
+    submitRef.current = { handleSubmit, handleCancel, handleClose, saving };
+    useEffect(() => {
+        const onKey = (e) => {
+            const h = submitRef.current;
+            if (e.key === 'F11') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (!h.saving) h.handleSubmit();
+            } else if (e.key === 'F12') {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                h.handleCancel();
+            } else if ((e.ctrlKey && e.key === 'End') || (isModal && e.key === 'Escape')) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                h.handleClose();
+            }
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => window.removeEventListener('keydown', onKey, true);
+    }, [isModal]);
+
     const activePriceRows = (mode) => prices.map((p, idx) => ({ ...p, _idx: idx })).filter((p) => p.mode === mode);
 
     return (
-        <RibbonLayout
-            title={`${isEdit ? 'Edit Item' : 'Data Item Baru'} - i P o s 4.0`}
-            activeWorkspaceTab={isEdit ? `Edit: ${item.kode}` : 'Data Item Baru'}
-            initialRibbon="master"
-            shortcutHints="[F11] : Simpan, [F12] : Batal, [CTRL+END] : Keluar"
-        >
-            <Head title={isEdit ? `Edit Item ${item.kode}` : 'Data Item Baru'} />
-
-            <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden bg-white">
+            <form onSubmit={handleSubmit} className={`flex flex-col overflow-hidden bg-white ${isModal ? 'h-full' : 'flex-1'}`}>
                 {flash?.success && (
                     <div className="border-b border-[#bbf7d0] bg-[#f0fdf4] px-3 py-1 text-[11px] text-[#166534]">
                         {flash.success}
@@ -449,6 +552,16 @@ export default function ItemForm({
                                                 onChange={(e) => setField('no_point', e.target.checked)}
                                             />
                                             <span>Tidak dapat point</span>
+                                        </label>
+                                        <label className="flex items-center gap-1.5">
+                                            <span>Point untuk tukar barang (per satuan dasar)</span>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                value={form.poin_tukar}
+                                                onChange={(e) => setField('poin_tukar', e.target.value)}
+                                                className="w-24 border border-[#9aa7b8] bg-white px-1.5 py-0.5 text-right"
+                                            />
                                         </label>
                                     </div>
                                 </div>
@@ -1421,25 +1534,36 @@ export default function ItemForm({
 
                         {/* TAB 6: AKUNTING */}
                         {activeTab === 'akunting' && (
-                            <div className="max-w-2xl space-y-2.5">
+                            <div className="max-w-3xl space-y-2.5">
+                                <p className="text-[11px] text-[#475569]">
+                                    Override akun per item. Kosongkan / pilih "Ikuti Setting Perkiraan" untuk memakai akun default sistem.
+                                </p>
                                 {[
-                                    ['acc_hpp', 'Harga Pokok Penjualan', 'HARGA POKOK PENJUALAN'],
-                                    ['acc_pendapatan_jual', 'Pendapatan Jual', 'PENDAPATAN JUAL'],
-                                    ['acc_pendapatan_jasa', 'Pendapatan Jasa', 'PENDAPATAN JASA'],
-                                    ['acc_persediaan', 'Persediaan', 'PERSEDIAAN BARANG'],
-                                    ['acc_biaya_non_inv', 'Biaya Non Inventory', 'BIAYA BELANJA NON INVENTORY'],
-                                ].map(([key, label, hint]) => (
-                                    <div key={key} className="flex items-center gap-2">
-                                        <label className="w-40 text-right font-medium text-[#334155]">{label} :</label>
-                                        <input
-                                            type="text"
-                                            value={form[key]}
-                                            onChange={(e) => setField(key, e.target.value)}
-                                            className="win-input h-6 w-28 font-mono"
-                                        />
-                                        <span className="text-[11px] text-[#475569]">{hint}</span>
-                                    </div>
-                                ))}
+                                    ['acc_persediaan', 'Persediaan', ['ASET']],
+                                    ['acc_hpp', 'Harga Pokok Penjualan', ['HPP', 'BEBAN']],
+                                    ['acc_pendapatan_jual', 'Pendapatan Jual', ['PENDAPATAN', 'PENDAPATAN_LAIN']],
+                                    ['acc_pendapatan_jasa', 'Pendapatan Jasa', ['PENDAPATAN', 'PENDAPATAN_LAIN']],
+                                    ['acc_retur_jual', 'Retur Penjualan', ['PENDAPATAN']],
+                                    ['acc_biaya_non_inv', 'Biaya Non Inventory', ['BEBAN', 'HPP', 'BEBAN_LAIN']],
+                                ].map(([key, label, groups]) => {
+                                    const opts = accounts.filter((a) => groups.includes(a.kelompok));
+                                    const known = !form[key] || opts.some((a) => a.kode === form[key]);
+
+                                    return (
+                                        <div key={key} className="flex items-center gap-2">
+                                            <label className="w-44 text-right font-medium text-[#334155]">{label} :</label>
+                                            {accounts.length ? (
+                                                <select value={form[key] || ''} onChange={(e) => setField(key, e.target.value)} className="win-input h-6 w-[360px]">
+                                                    <option value="">(Ikuti Setting Perkiraan)</option>
+                                                    {!known && <option value={form[key]}>{form[key]}</option>}
+                                                    {opts.map((a) => <option key={a.kode} value={a.kode}>{a.kode} - {a.nama}</option>)}
+                                                </select>
+                                            ) : (
+                                                <input type="text" value={form[key]} onChange={(e) => setField(key, e.target.value)} className="win-input h-6 w-28 font-mono" />
+                                            )}
+                                        </div>
+                                    );
+                                })}
                             </div>
                         )}
 
@@ -1478,33 +1602,51 @@ export default function ItemForm({
                     </div>
                 </div>
 
-                {/* Bottom Action Toolbar */}
+                {/* Bottom Action Toolbar: Simpan, Batal (kiri) - Tutup (kanan) */}
                 <ActionToolbar
-                    leftActions={[
+                    className="shrink-0 px-3 py-2"
+                    actions={[
                         {
-                            key: 'save',
+                            key: 'simpan',
                             label: saving ? 'Menyimpan...' : 'Simpan',
                             icon: BITMAPS.simpan,
+                            shortcut: 'F11',
                             disabled: saving,
                             onClick: handleSubmit,
                         },
                         {
-                            key: 'cancel',
+                            key: 'batal',
                             label: 'Batal',
                             icon: BITMAPS.refresh,
-                            onClick: () => router.visit('/master/item'),
+                            shortcut: 'F12',
+                            onClick: handleCancel,
                         },
-                    ]}
-                    rightActions={[
                         {
-                            key: 'close',
+                            key: 'tutup',
                             label: 'Tutup',
                             icon: BITMAPS.kembali,
-                            onClick: () => router.visit('/master/item'),
+                            shortcut: 'Ctrl+End',
+                            align: 'right',
+                            onClick: handleClose,
                         },
                     ]}
                 />
             </form>
+    );
+}
+
+export default function ItemForm(props) {
+    const isEdit = Boolean(props.item?.id);
+
+    return (
+        <RibbonLayout
+            title={`${isEdit ? 'Edit Item' : 'Data Item Baru'} - i P o s 4.0`}
+            activeWorkspaceTab={isEdit ? `Edit: ${props.item.kode}` : 'Data Item Baru'}
+            initialRibbon="master"
+            shortcutHints="[F11] : Simpan, [F12] : Batal, [CTRL+END] : Keluar"
+        >
+            <Head title={isEdit ? `Edit Item ${props.item.kode}` : 'Data Item Baru'} />
+            <ItemFormPanel {...props} variant="page" />
         </RibbonLayout>
     );
 }

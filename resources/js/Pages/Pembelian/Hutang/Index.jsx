@@ -1,6 +1,7 @@
 import React from 'react';
 import ListShell from '../Shared/ListShell';
 import { rp, tgl } from '../Shared/money';
+import { bgLabel } from './StatusBg';
 
 const cara = { TUNAI: 'Tunai', TRANSFER: 'Transfer', EMONEY: 'E-Money', BG_CEK: 'BG/Cek' };
 
@@ -18,7 +19,7 @@ export default function Index({ rows, filters }) {
                 { key: 'mata_uang', label: 'Mata Uang' },
                 { key: 'keterangan', label: 'Keterangan' },
                 { key: 'total', label: 'Total', right: true, render: (r) => rp(r.total) },
-                { key: 'status', label: 'Status' },
+                { key: 'status', label: 'Status', render: (r) => (r.cara_bayar === 'BG_CEK' ? bgLabel(r) : 'Lunas') },
             ]}
         />
     );

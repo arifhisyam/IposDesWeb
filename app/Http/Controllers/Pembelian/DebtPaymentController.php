@@ -86,7 +86,9 @@ class DebtPaymentController extends Controller
         if ($r->filled('nomor')) {
             $q->where(fn ($w) => $w->where('no_bg', 'like', '%'.$r->query('nomor').'%')->orWhere('no_transaksi', 'like', '%'.$r->query('nomor').'%'));
         }
-        if ($r->filled('status')) {
+        if ($r->query('status') === 'Jatuh Tempo') {
+            $q->where('status', 'Pending')->whereDate('tgl_jatuh_tempo_bg', '<=', now()->toDateString());
+        } elseif ($r->filled('status')) {
             $q->where('status', $r->query('status'));
         }
 
@@ -98,10 +100,28 @@ class DebtPaymentController extends Controller
 
     public function updateBgStatus(Request $r, DebtPayment $payment)
     {
-        $d = $r->validate(['status' => ['required', 'in:Cair,Tolak'], 'tgl_cair' => ['nullable', 'date']]);
+        $d = $r->validate(['status' => ['required', 'in:Cair,Tolak,Batal'], 'tgl_cair' => ['nullable', 'date']]);
         $this->svc->setBgStatus($payment, $d['status'], $d['tgl_cair'] ?? null, $r->user()?->id);
 
         return back()->with('success', "BG/Cek {$payment->no_bg} ditandai {$d['status']}.");
+    }
+
+    /** Simpan perubahan status beberapa BG/Cek sekaligus (tombol Simpan di layar Status BG/Cek). */
+    public function updateBgBatch(Request $r)
+    {
+        $d = $r->validate([
+            'updates' => ['required', 'array', 'min:1'],
+            'updates.*.id' => ['required', 'integer', 'exists:debt_payments,id'],
+            'updates.*.status' => ['required', 'in:Cair,Tolak,Batal'],
+            'updates.*.tgl_cair' => ['nullable', 'date'],
+        ]);
+        \Illuminate\Support\Facades\DB::transaction(function () use ($d, $r) {
+            foreach ($d['updates'] as $u) {
+                $this->svc->setBgStatus(DebtPayment::findOrFail($u['id']), $u['status'], $u['tgl_cair'] ?? null, $r->user()?->id);
+            }
+        });
+
+        return back()->with('success', count($d['updates']).' status BG/Cek tersimpan.');
     }
 
     private function validated(Request $r): array

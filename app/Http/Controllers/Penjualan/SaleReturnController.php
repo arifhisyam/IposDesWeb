@@ -39,6 +39,9 @@ class SaleReturnController extends Controller
             'customer_id' => ['required', 'exists:customers,id'],
             'warehouse_id' => ['required', 'exists:warehouses,id'],
             'sale_id' => ['nullable', 'exists:sales,id'],
+            'cara_refund' => ['nullable', 'in:TUNAI,TRANSFER,EMONEY'],
+            'bank_id' => ['nullable', 'exists:banks,id'],
+            'e_money_id' => ['nullable', 'exists:e_moneys,id'],
             'keterangan' => ['nullable', 'string'],
         ] + $this->lineRules());
 
@@ -61,6 +64,9 @@ class SaleReturnController extends Controller
             'customer_id' => ['required', 'exists:customers,id'],
             'warehouse_id' => ['required', 'exists:warehouses,id'],
             'sale_id' => ['nullable', 'exists:sales,id'],
+            'cara_refund' => ['nullable', 'in:TUNAI,TRANSFER,EMONEY'],
+            'bank_id' => ['nullable', 'exists:banks,id'],
+            'e_money_id' => ['nullable', 'exists:e_moneys,id'],
             'keterangan' => ['nullable', 'string'],
         ] + $this->lineRules());
 

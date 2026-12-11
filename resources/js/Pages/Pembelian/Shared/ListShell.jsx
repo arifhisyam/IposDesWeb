@@ -1,15 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import RibbonLayout from '@/Components/Desktop/RibbonLayout';
+import { BITMAPS } from '@/Components/Desktop/AssetMap';
 
 /**
- * Kerangka halaman Daftar (Kata Kunci / Dept-Gudang / Tampilkan N hari / Urut berdasarkan).
- * CATATAN: ActionToolbar & DataTable belum saya terima; ganti <table> & tombol di bawah
- * dengan komponen tersebut bila props-nya berbeda (lihat README).
+ * Kerangka halaman Daftar (Kata Kunci / Dept-Gudang / Tampilkan N hari / Urut berdasarkan)
+ * dengan tombol ber-ikon seperti iPos 4.0.
  */
+const IconBtn = ({ icon, label, title, onClick, disabled, active, className = '' }) => (
+    <button type="button" title={title || label} onClick={onClick} disabled={disabled}
+        className={`win-btn flex h-[28px] items-center justify-center gap-1.5 rounded-[2px] ${label ? 'min-w-[96px] px-3' : 'w-[36px]'} disabled:opacity-40 ${active ? 'border-[#5b9bd5] bg-[#cde4f7]' : ''} ${className}`}>
+        <img src={icon} alt="" className="h-4 w-4 object-contain" />{label && <span>{label}</span>}
+    </button>
+);
 export default function ListShell({
     title, tab, base, rows, filters = {}, columns, warehouses = null, sortOptions = [],
-    canEdit = () => true, canDelete = () => true, onAdd = null, printable = true, hint = '',
+    canEdit = () => true, canDelete = () => true, onAdd = null, printable = true, hint = '', extraActions = null,
 }) {
     const { flash, errors } = usePage().props;
     const [f, setF] = useState({ q: '', hari: 7, gudang: '', urut: sortOptions[0]?.value || 'tanggal', arah: 'desc', ...filters });
@@ -34,7 +40,6 @@ export default function ListShell({
         return () => window.removeEventListener('keydown', h);
     });
 
-    const btn = 'rounded border border-[#b6c4d4] bg-gradient-to-b from-white to-[#e6edf5] px-3 py-1 text-[12px] hover:bg-[#fff8dc] disabled:opacity-40';
 
     return (
         <RibbonLayout title={`${title} - i P o s 4.0`} initialRibbon="pembelian" activeWorkspaceTab={tab}
@@ -45,8 +50,8 @@ export default function ListShell({
                         <label className="w-24 text-right">Kata Kunci :</label>
                         <input id="kata-kunci" autoFocus value={f.q || ''} onChange={(e) => set('q', e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && apply()} className="h-6 flex-1 border border-[#9fb3c8] px-1" />
-                        <button className={btn} onClick={() => apply()}>Cari</button>
-                        <button className={btn} onClick={() => { const n = { q: '', hari: 7, gudang: '' }; setF({ ...f, ...n }); apply(n); }}>Refresh</button>
+                        <IconBtn icon={BITMAPS.cari} title="Cari (F5)" onClick={() => apply()} className="w-[52px]" />
+                        <IconBtn icon={BITMAPS.refresh} title="Segarkan" onClick={() => { const n = { q: '', hari: 7, gudang: '' }; setF({ ...f, ...n }); apply(n); }} className="w-[52px]" />
                     </div>
                     <div className="flex items-center gap-4">
                         {warehouses && (
@@ -64,8 +69,8 @@ export default function ListShell({
                         <select value={f.urut} onChange={(e) => { set('urut', e.target.value); apply({ ...f, urut: e.target.value }); }} className="h-6 w-40 border border-[#9fb3c8]">
                             {sortOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
-                        <button className={btn} onClick={() => { set('arah', 'asc'); apply({ ...f, arah: 'asc' }); }}>▲</button>
-                        <button className={btn} onClick={() => { set('arah', 'desc'); apply({ ...f, arah: 'desc' }); }}>▼</button>
+                        <IconBtn icon={BITMAPS.sortAsc} title="Urut naik" active={f.arah === 'asc'} onClick={() => { set('arah', 'asc'); apply({ ...f, arah: 'asc' }); }} />
+                        <IconBtn icon={BITMAPS.sortDesc} title="Urut turun" active={f.arah === 'desc'} onClick={() => { set('arah', 'desc'); apply({ ...f, arah: 'desc' }); }} />
                         {!data.length && <span className="ml-auto font-semibold">Tidak ada data yang ditemukan.</span>}
                     </div>
                     {(flash?.success || errors?.status || errors?.purchase) && (
@@ -93,20 +98,17 @@ export default function ListShell({
                     </table>
                 </div>
 
-                <div className="flex items-center gap-2 pt-2">
-                    {rows.links && (
-                        <span className="text-[11px]">
-                            <button disabled={!rows.prev_page_url} className={btn} onClick={() => router.visit(rows.prev_page_url)}>◀</button>{' '}
-                            {rows.current_page}/{rows.last_page}{' '}
-                            <button disabled={!rows.next_page_url} className={btn} onClick={() => router.visit(rows.next_page_url)}>▶</button>
-                        </span>
-                    )}
-                    <button className={btn} onClick={add}>＋ Tambah</button>
-                    <button className={btn} disabled={!sel || !canEdit(sel)} onClick={edit}>✎ Edit</button>
-                    <button className={btn} disabled={!sel || !canDelete(sel)} onClick={del}>− Hapus</button>
-                    {printable && <button className={btn} disabled={!sel} onClick={print}>Cetak</button>}
+                <div className="flex items-center gap-2 border-t border-[#c4ceda] pt-2">
+                    <IconBtn icon={BITMAPS.navPrev} title="Halaman sebelumnya" disabled={!rows.prev_page_url} onClick={() => router.visit(rows.prev_page_url)} />
+                    <span className="w-14 text-center text-[11px]">{rows.links ? `${rows.current_page}/${rows.last_page}` : '-'}</span>
+                    <IconBtn icon={BITMAPS.navNext} title="Halaman berikutnya" disabled={!rows.next_page_url} onClick={() => router.visit(rows.next_page_url)} />
+                    <IconBtn icon={BITMAPS.tambah} label="Tambah" title="Tambah (F9)" onClick={add} className="ml-3" />
+                    <IconBtn icon={BITMAPS.edit} label="Edit" title="Edit (F11)" disabled={!sel || !canEdit(sel)} onClick={edit} />
+                    <IconBtn icon={BITMAPS.hapus} label="Hapus" title="Hapus (F12)" disabled={!sel || !canDelete(sel)} onClick={del} />
+                    {printable && <IconBtn icon={BITMAPS.cetak} label="Cetak" disabled={!sel} onClick={print} />}
+                    {extraActions && extraActions(sel, IconBtn)}
                     {hint}
-                    <button className={`${btn} ml-auto`} onClick={() => router.visit('/')}>Tutup</button>
+                    <IconBtn icon={BITMAPS.tutup} label="Tutup" title="Tutup (Ctrl+End)" onClick={() => router.visit('/')} className="ml-auto" />
                 </div>
             </div>
         </RibbonLayout>

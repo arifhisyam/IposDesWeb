@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Account;
 use App\Models\InventoryDocument;
 use App\Models\InventoryDocumentLine;
 use App\Models\InventoryLineSerial;
@@ -31,7 +32,8 @@ class InventoryService
 
     public function __construct(
         private readonly DocumentNumberService $numbers,
-        private readonly SalesService $sales,
+        private readonly StockMovementService $stock,
+        private readonly JournalPostingService $journal,
     ) {}
 
     private function fail(string $field, string $msg): never
@@ -88,6 +90,7 @@ class InventoryService
             }
 
             $this->assertNoNegativeStock($affected);
+            $this->journal->postInventoryDocument($doc->fresh(), $user?->id);
 
             return $doc->load(['lines.item', 'lines.unit', 'lines.warehouse', 'lines.serials', 'warehouse', 'warehouseTo']);
         });
@@ -98,6 +101,7 @@ class InventoryService
         DB::transaction(function () use ($document) {
             $doc = InventoryDocument::query()->lockForUpdate()->findOrFail($document->id);
             $affected = $this->reverse($doc);
+            $this->journal->remove(JournalPostingService::SRC_INVENTORY, $doc->id);
             $doc->delete();
             $this->assertNoNegativeStock($affected);
         });
@@ -109,37 +113,37 @@ class InventoryService
      */
     public function stockAsOf(int $itemId, int $warehouseId, ?Carbon $until = null): float
     {
-        $item = Item::query()->find($itemId);
-        $hasSaldoAwal = StockMovement::query()
-            ->where('item_id', $itemId)
-            ->where('warehouse_id', $warehouseId)
-            ->where('tipe', 'SALDO_AWAL')
-            ->exists();
-
-        $baseline = (! $hasSaldoAwal && $item && (int) $item->warehouse_id === $warehouseId)
-            ? (float) $item->stok_awal
-            : 0.0;
-
-        $q = StockMovement::query()->where('item_id', $itemId)->where('warehouse_id', $warehouseId);
-        if ($until) {
-            $q->where('tanggal', '<=', $until);
-        }
-        $net = (float) $q->selectRaw('COALESCE(SUM(qty_masuk), 0) - COALESCE(SUM(qty_keluar), 0) as s')->value('s');
-
-        return round($baseline + $net, 4);
+        return $this->stock->onHand($itemId, $warehouseId, $until);
     }
 
     // ------------------------------------------------------------------ header
+
+    /** Pratinjau nomor dokumen berikutnya (tanpa menaikkan counter) untuk ditampilkan di form baru. */
+    public function previewNumber(string $tipe, ?string $kantor = null, ?Carbon $date = null): string
+    {
+        return $this->numbers->peek(InventoryDocument::PREFIXES[$tipe], $kantor, $date);
+    }
 
     private function resolveDate(string $tipe, mixed $value): Carbon
     {
         $d = $value ? Carbon::parse($value) : now();
 
-        return $tipe === 'SALDO_AWAL' ? $d->copy()->startOfDay() : $d->copy()->setTimeFrom(now());
+        if ($tipe === 'SALDO_AWAL') {
+            return $d->copy()->startOfDay();
+        }
+
+        // Bila form mengirim jam (mis. 2026-12-11T13:36) pakai jam itu; bila hanya tanggal pakai jam sekarang.
+        $hasTime = is_string($value) && strlen(trim($value)) > 10;
+
+        return $hasTime ? $d->copy() : $d->copy()->setTimeFrom(now());
     }
 
     private function validateHeader(string $tipe, array $data, ?InventoryDocument $existing): void
     {
+        if (! empty($data['akun_kode']) && ! Account::query()->detail()->where('kode', $data['akun_kode'])->exists()) {
+            $this->fail('akun_kode', "Akun {$data['akun_kode']} tidak ditemukan atau bukan akun detail yang aktif.");
+        }
+
         if ($tipe === 'SALDO_AWAL') {
             $dup = InventoryDocument::query()
                 ->where('tipe', 'SALDO_AWAL')
@@ -260,7 +264,7 @@ class InventoryService
             return;
         }
 
-        StockMovement::query()->create([
+        $this->stock->record([
             'item_id' => $itemId,
             'warehouse_id' => $whId,
             'document_id' => $doc->id,
@@ -277,10 +281,7 @@ class InventoryService
 
     private function assertStock(Item $item, int $whId, float $qty): void
     {
-        $onHand = $this->sales->onHand($item->id, $whId);
-        if ($onHand + 0.00001 < $qty) {
-            $this->fail('lines', "Stok {$item->kode} tidak cukup (tersedia {$onHand}, diminta {$qty}).");
-        }
+        $this->stock->assertAvailable($item->id, $whId, $qty);
     }
 
     // ------------------------------------------------------------------ serial
@@ -386,7 +387,7 @@ class InventoryService
             }
         }
 
-        StockMovement::query()->where('document_id', $doc->id)->delete();
+        $this->stock->removeDocument($doc->id);
         InventoryLineSerial::query()->whereIn('line_id', $doc->lines->pluck('id'))->delete();
         $doc->lines()->delete();
         $doc->unsetRelation('lines');
@@ -396,14 +397,7 @@ class InventoryService
 
     private function assertNoNegativeStock(array $keys): void
     {
-        foreach (array_unique($keys) as $key) {
-            [$itemId, $whId] = array_map('intval', explode(':', $key));
-            if ($this->sales->onHand($itemId, $whId) < -0.00001) {
-                $kode = Item::query()->whereKey($itemId)->value('kode');
-                $gd = $this->warehouseCode($whId);
-                $this->fail('lines', "Stok {$kode} di gudang {$gd} akan menjadi negatif.");
-            }
-        }
+        $this->stock->assertNotNegative($keys);
     }
 
     // ------------------------------------------------------------------ util

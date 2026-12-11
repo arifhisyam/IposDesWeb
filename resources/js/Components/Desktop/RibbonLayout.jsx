@@ -219,6 +219,42 @@ const DEFAULT_RIBBON_TABS = [
                 ],
             },
             {
+                title: 'Laporan Hutang',
+                items: [
+                    { key: 'lap-beredar-hutang', label: 'Hutang Beredar', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-umur-hutang', label: 'Umur Hutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-buku-bantu-hutang', label: 'Buku Bantu Hutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-mutasi-hutang', label: 'Mutasi Hutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-buku-transaksi-hutang', label: 'Hutang per Transaksi', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-pembayaran-hutang', label: 'Pembayaran Hutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                ],
+            },
+            {
+                title: 'Laporan Piutang',
+                items: [
+                    { key: 'lap-beredar-piutang', label: 'Piutang Beredar', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-piutang-sales', label: 'Piutang per Sales', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-piutang-wilayah', label: 'Piutang Wilayah', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-umur-piutang', label: 'Umur Piutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-buku-bantu-piutang', label: 'Buku Bantu Piutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-mutasi-piutang', label: 'Mutasi Piutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-buku-transaksi-piutang', label: 'Piutang per Transaksi', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-pembayaran-piutang', label: 'Pembayaran Piutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                ],
+            },
+            {
+                title: 'Laporan Persediaan',
+                items: [
+                    { key: 'lap-mutasi-item', label: 'Mutasi Item', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-item-masuk', label: 'Item Masuk', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-item-keluar', label: 'Item Keluar', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-item-opname', label: 'Item Opname', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-item-transfer', label: 'Item Transfer', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-item-serial', label: 'Item Serial', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    { key: 'lap-history-serial', label: 'History Serial', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                ],
+            },
+            {
                 title: 'Grafik Analisa',
                 items: [
                     { key: 'lap-grafik-penjualan-item', label: 'Item Terbaik', icon: BITMAPS.laporan, perm: 'laporan.operasional' },

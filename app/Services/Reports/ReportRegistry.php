@@ -2,6 +2,18 @@
 
 namespace App\Services\Reports;
 
+use App\Services\Reports\Definitions\AgingReport;
+use App\Services\Reports\Definitions\DocumentLedgerReport;
+use App\Services\Reports\Definitions\ItemMutationReport;
+use App\Services\Reports\Definitions\ItemSerialReport;
+use App\Services\Reports\Definitions\MutationReport;
+use App\Services\Reports\Definitions\OutstandingReport;
+use App\Services\Reports\Definitions\PaymentListReport;
+use App\Services\Reports\Definitions\ReceivableBySalesReport;
+use App\Services\Reports\Definitions\ReceivableRegionReport;
+use App\Services\Reports\Definitions\SerialHistoryReport;
+use App\Services\Reports\Definitions\StockDocumentReport;
+use App\Services\Reports\Definitions\SubledgerReport;
 use App\Services\Reports\Definitions\CommissionReport;
 use App\Services\Reports\Definitions\CustomerPointReport;
 use App\Services\Reports\Definitions\ItemMultiPriceReport;
@@ -39,6 +51,18 @@ class ReportRegistry
                 new SalesChartReport(SalesChartReport::ITEM), new SalesChartReport(SalesChartReport::HARIAN),
                 new SalesChartReport(SalesChartReport::BULANAN), new SalesChartReport(SalesChartReport::KEDATANGAN),
             ] as $def) {
+                $all[$def->key()] = $def;
+            }
+            foreach ([Ledger::HUTANG, Ledger::PIUTANG] as $kind) {
+                foreach ([new OutstandingReport($kind), new AgingReport($kind), new SubledgerReport($kind), new MutationReport($kind),
+                    new DocumentLedgerReport($kind), new PaymentListReport($kind)] as $def) {
+                    $all[$def->key()] = $def;
+                }
+            }
+            foreach ([new ReceivableBySalesReport, new ReceivableRegionReport,
+                new ItemMutationReport, new StockDocumentReport(StockDocumentReport::MASUK), new StockDocumentReport(StockDocumentReport::KELUAR),
+                new StockDocumentReport(StockDocumentReport::OPNAME), new StockDocumentReport(StockDocumentReport::TRANSFER),
+                new ItemSerialReport, new SerialHistoryReport] as $def) {
                 $all[$def->key()] = $def;
             }
         }

@@ -17,7 +17,7 @@ class Permission extends Model
     public function userGroups(): BelongsToMany
     {
         return $this->belongsToMany(UserGroup::class, 'user_group_permissions')
-            ->withPivot(['can_view', 'can_create', 'can_edit', 'can_delete', 'can_print'])
+            ->withPivot(['can_view', 'can_create', 'can_edit', 'can_delete', 'can_print', 'can_lock'])
             ->withTimestamps();
     }
 }

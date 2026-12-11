@@ -112,6 +112,12 @@ abstract class ReportDefinition
     }
 
     /** Ubah baris DB menjadi array; nilai numerik (kecuali kolom teks/kode) di-cast ke float. */
+    /** Akun buku besar yang boleh dilihat user (Akses Akun Buku Besar, Fase 8A); null = semua. */
+    protected function allowedAccounts(array $f): ?array
+    {
+        return isset($f['_akun_boleh']) && is_array($f['_akun_boleh']) ? $f['_akun_boleh'] : null;
+    }
+
     protected function castRow(object|array $r): array
     {
         static $text = ['no_transaksi', 'item_kode', 'pihak_kode', 'gudang', 'kode', 'sales_kode', 'satuan', 'diskon', 'barcode', 'telepon', 'kode_pos', 'npwp', 'no_rek', 'fax', 'no_ref', 'serial_number', 'rak'];

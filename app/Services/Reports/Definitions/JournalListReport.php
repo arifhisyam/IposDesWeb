@@ -21,6 +21,11 @@ class JournalListReport extends ReportDefinition
     {
         $q = DB::table('journals as j')->join('journal_lines as l', 'l.journal_id', '=', 'j.id')->join('accounts as a', 'a.kode', '=', 'l.account_kode');
         $this->periode($q, 'j.tanggal', $f);
+        if (($boleh = $this->allowedAccounts($f)) !== null) {
+            // Hanya jurnal yang menyentuh akun yang boleh dilihat; daftar menampilkan baris akun tersebut.
+            $q->whereIn('j.id', DB::table('journal_lines')->whereIn('account_kode', $boleh)->select('journal_id'));
+            $this->unbalanced || $q->whereIn('l.account_kode', $boleh);
+        }
 
         if ($this->unbalanced) {
             $rows = $q->groupBy('j.id', 'j.no_transaksi', 'j.tanggal', 'j.jenis', 'j.keterangan')->havingRaw('ABS(SUM(l.debit) - SUM(l.kredit)) >= 0.005')

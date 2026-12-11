@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Laporan;
 
 use App\Http\Controllers\Controller;
+use App\Models\CompanyProfile;
+use App\Services\AccountAccessService;
 use App\Services\Reports\ReportDefinition;
 use App\Services\Reports\ReportOptions;
 use App\Services\Reports\ReportRegistry;
@@ -26,6 +28,7 @@ class ReportController extends Controller
         abort_unless($r->user()?->hasPermission($def->permission(), $this->needsPrint($r) ? 'print' : 'view'), 403, 'Anda tidak memiliki hak akses untuk fitur ini.');
 
         $filters = $def->normalize($r->query());
+        $filters['_akun_boleh'] = app(AccountAccessService::class)->allowedCodes($r->user());
         $variant = (string) $r->query('jenis_laporan', '');
         if (! array_key_exists($variant, $def->variants())) {
             $variant = $def->defaultVariant();
@@ -46,9 +49,9 @@ class ReportController extends Controller
 
         return Inertia::render('Laporan/Halaman', [
             'report' => $this->meta($def),
-            'filters' => $filters,
+            'filters' => \Illuminate\Support\Arr::except($filters, '_akun_boleh'),
             'variant' => $variant,
-            'options' => ReportOptions::forFields($def->fields()),
+            'options' => $this->limitAccounts(ReportOptions::forFields($def->fields()), $filters['_akun_boleh']),
             'result' => $result,
             'can' => ['print' => (bool) $r->user()?->hasPermission($def->permission(), 'print')],
         ]);
@@ -61,10 +64,9 @@ class ReportController extends Controller
         return Inertia::render('Laporan/Cetak', [
             'report' => $this->meta($def),
             'variantLabel' => $def->variants()[$variant],
-            'filters' => $filters,
+            'filters' => \Illuminate\Support\Arr::except($filters, '_akun_boleh'),
             'result' => $def->build($filters, $variant)->toArray(),
-            // Kop laporan: sementara nama aplikasi; Data Perusahaan (logo, alamat) disambungkan di Fase 8A.
-            'company' => ['nama' => config('app.name'), 'alamat' => null, 'telepon' => null, 'logo' => null],
+            'company' => CompanyProfile::current()->letterhead(), // kop dari Data Perusahaan (Fase 8A)
             'printedBy' => $r->user()?->name,
             'printedAt' => now()->format('d/m/Y H:i'),
         ]);
@@ -87,6 +89,16 @@ class ReportController extends Controller
             }
             fclose($out);
         }, $def->key().'-'.$variant.'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Dropdown akun hanya memuat akun yang boleh diakses user. */
+    private function limitAccounts(array $options, ?array $boleh): array
+    {
+        if ($boleh !== null && isset($options['accounts'])) {
+            $options['accounts'] = array_values(array_filter($options['accounts'], fn ($o) => in_array($o[0], $boleh, true)));
+        }
+
+        return $options;
     }
 
     private function meta(ReportDefinition $def): array

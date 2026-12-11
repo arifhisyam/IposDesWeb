@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Akuntansi;
 
+use App\Services\AccountAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Akuntansi\ManualJournalRequest;
 use App\Models\Account;
@@ -27,6 +28,7 @@ class ManualJournalController extends Controller
     public function __construct(
         private readonly ManualJournalService $service,
         private readonly DocumentNumberService $numbers,
+        private readonly AccountAccessService $access,
     ) {}
 
     public function index(Request $request): Response
@@ -43,6 +45,7 @@ class ManualJournalController extends Controller
             ->when($sumber === 'manual', fn ($w) => $w->where('source_type', JournalPostingService::SRC_MANUAL))
             ->when($sumber === 'otomatis', fn ($w) => $w->where('source_type', '!=', JournalPostingService::SRC_MANUAL))
             ->when(! in_array($sumber, ['', 'manual', 'otomatis'], true), fn ($w) => $w->where('source_type', $sumber))
+            ->when(($boleh = $this->access->allowedCodes($request->user())) !== null, fn ($w) => $w->whereHas('lines', fn ($l) => $l->whereIn('account_kode', $boleh)))
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('no_transaksi', 'like', "%{$q}%")
                 ->orWhere('keterangan', 'like', "%{$q}%")
                 ->orWhereHas('lines', fn ($l) => $l->where('account_kode', 'like', "%{$q}%")->orWhere('keterangan', 'like', "%{$q}%"))))
@@ -79,6 +82,7 @@ class ManualJournalController extends Controller
     public function edit(Request $request, Journal $journal): Response
     {
         $this->service->assertManual($journal);
+        $this->access->abortUnlessAllowed($request->user(), $journal->lines()->pluck('account_kode'));
 
         return $this->form($request, $journal->load('lines'));
     }
@@ -100,6 +104,7 @@ class ManualJournalController extends Controller
     public function destroy(Request $request, Journal $journal): RedirectResponse
     {
         $no = $journal->no_transaksi;
+        $this->access->abortUnlessAllowed($request->user(), $journal->lines()->pluck('account_kode'));
         $this->service->delete($journal);
 
         return redirect($request->input('from') === 'form' ? self::BASE.'/baru' : self::BASE)->with('success', "Jurnal {$no} berhasil dihapus.");
@@ -114,7 +119,8 @@ class ManualJournalController extends Controller
                 'lines' => $j->lines->map(fn ($l) => ['account_kode' => $l->account_kode, 'keterangan' => $l->keterangan, 'debit' => $l->debit, 'kredit' => $l->kredit])->values(),
             ] : null,
             'nextNumber' => $j ? null : $this->numbers->peek(ManualJournalService::PREFIX, $request->user()?->location_code, Carbon::today()),
-            'accounts' => Account::query()->detail()->orderBy('kode')->get(['kode', 'nama']),
+            'accounts' => Account::query()->detail()->orderBy('kode')
+                ->when(($boleh = $this->access->allowedCodes($request->user())) !== null, fn ($q) => $q->whereIn('kode', $boleh))->get(['kode', 'nama']),
             'currentUser' => ['name' => $request->user()?->username, 'dept' => $request->user()?->location_code ?: 'UTM'],
             'can' => $this->can($request),
         ]);

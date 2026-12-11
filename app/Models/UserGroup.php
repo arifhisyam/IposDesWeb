@@ -13,12 +13,14 @@ class UserGroup extends Model
         'name',
         'description',
         'is_super_admin',
+        'all_ledger_accounts',
     ];
 
     protected function casts(): array
     {
         return [
             'is_super_admin' => 'boolean',
+            'all_ledger_accounts' => 'boolean',
         ];
     }
 
@@ -27,10 +29,15 @@ class UserGroup extends Model
         return $this->hasMany(User::class);
     }
 
+    public function ledgerAccounts(): HasMany
+    {
+        return $this->hasMany(UserGroupAccount::class)->orderBy('slot');
+    }
+
     public function permissions(): BelongsToMany
     {
         return $this->belongsToMany(Permission::class, 'user_group_permissions')
-            ->withPivot(['can_view', 'can_create', 'can_edit', 'can_delete', 'can_print'])
+            ->withPivot(['can_view', 'can_create', 'can_edit', 'can_delete', 'can_print', 'can_lock'])
             ->withTimestamps();
     }
 }

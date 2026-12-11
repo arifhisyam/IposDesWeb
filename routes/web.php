@@ -15,7 +15,12 @@ use App\Http\Controllers\Master\ItemController;
 use App\Http\Controllers\Master\ItemToolsController;
 use App\Http\Controllers\Master\RelationMasterController;
 use App\Http\Controllers\Master\SupportingMasterController;
+use App\Http\Controllers\Pengaturan\AccessGroupController;
+use App\Http\Controllers\Pengaturan\CompanyController;
+use App\Http\Controllers\Pengaturan\GeneralSettingController;
 use App\Http\Controllers\Pengaturan\MasterNumberSettingController;
+use App\Http\Controllers\Pengaturan\NumberFormatController;
+use App\Http\Controllers\Pengaturan\UserController;
 use App\Http\Controllers\Persediaan\InventoryDocumentController;
 use App\Http\Controllers\Persediaan\InventoryLookupController;
 use App\Http\Controllers\Persediaan\InventoryReportController;
@@ -52,7 +57,7 @@ Route::middleware(['db.selected', 'guest'])->group(function () {
 });
 
 // Authenticated Application Shell (wajib sudah memilih database)
-Route::middleware(['db.selected', 'auth'])->group(function () {
+Route::middleware(['db.selected', 'auth', 'active'])->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/modul/{slug}', [HomeController::class, 'modulePlaceholder'])->name('module.placeholder');
@@ -434,5 +439,30 @@ Route::middleware(['db.selected', 'auth'])->group(function () {
         Route::put('/nomor-master', [MasterNumberSettingController::class, 'update'])
             ->middleware('permission:pengaturan.umum,edit')
             ->name('nomor-master.update');
+
+        // Fase 8A: Kelompok Akses User (matrix permission + Akses Akun Buku Besar)
+        Route::get('/kelompok-akses', [AccessGroupController::class, 'index'])->middleware('permission:pengaturan.user,view')->name('kelompok.index');
+        Route::post('/kelompok-akses', [AccessGroupController::class, 'store'])->middleware('permission:pengaturan.user,create')->name('kelompok.store');
+        Route::put('/kelompok-akses/{group}', [AccessGroupController::class, 'update'])->middleware('permission:pengaturan.user,edit')->name('kelompok.update');
+        Route::delete('/kelompok-akses/{group}', [AccessGroupController::class, 'destroy'])->middleware('permission:pengaturan.user,delete')->name('kelompok.destroy');
+
+        // Fase 8A: Daftar User
+        Route::get('/user', [UserController::class, 'index'])->middleware('permission:pengaturan.user,view')->name('user.index');
+        Route::post('/user', [UserController::class, 'store'])->middleware('permission:pengaturan.user,create')->name('user.store');
+        Route::put('/user/{user}', [UserController::class, 'update'])->middleware('permission:pengaturan.user,edit')->name('user.update');
+        Route::put('/user/{user}/reset-password', [UserController::class, 'resetPassword'])->middleware('permission:pengaturan.user,edit')->name('user.reset-password');
+        Route::delete('/user/{user}', [UserController::class, 'destroy'])->middleware('permission:pengaturan.user,delete')->name('user.destroy');
+
+        // Fase 8A: Data Perusahaan, Pengaturan Umum, Periode Akuntansi
+        Route::get('/perusahaan', [CompanyController::class, 'edit'])->middleware('permission:pengaturan.perusahaan,view')->name('perusahaan.edit');
+        Route::post('/perusahaan', [CompanyController::class, 'update'])->middleware('permission:pengaturan.perusahaan,edit')->name('perusahaan.update');
+        Route::get('/umum', [GeneralSettingController::class, 'edit'])->middleware('permission:pengaturan.umum,view')->name('umum.edit');
+        Route::post('/umum', [GeneralSettingController::class, 'update'])->middleware('permission:pengaturan.umum,edit')->name('umum.update');
+        Route::get('/periode', [GeneralSettingController::class, 'period'])->middleware('permission:pengaturan.periode,view')->name('periode.show');
+
+        // Fase 8A: Pengaturan Nomor Transaksi
+        Route::get('/nomor-transaksi', [NumberFormatController::class, 'index'])->middleware('permission:pengaturan.nomor,view')->name('nomor-transaksi.index');
+        Route::put('/nomor-transaksi', [NumberFormatController::class, 'update'])->middleware('permission:pengaturan.nomor,edit')->name('nomor-transaksi.update');
+        Route::post('/nomor-transaksi/reset', [NumberFormatController::class, 'reset'])->middleware('permission:pengaturan.nomor,edit')->name('nomor-transaksi.reset');
     });
 });

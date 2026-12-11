@@ -306,10 +306,14 @@ const DEFAULT_RIBBON_TABS = [
             {
                 title: 'Sistem',
                 items: [
+                    { key: 'kelompok-akses', label: 'Kelompok Akses', icon: BITMAPS.userSmall, large: true, perm: 'pengaturan.user' },
+                    { key: 'user', label: 'Daftar User', icon: BITMAPS.userSmall, perm: 'pengaturan.user' },
+                    { key: 'perusahaan', label: 'Data Perusahaan', icon: BITMAPS.home, large: true, perm: 'pengaturan.perusahaan' },
                     { key: 'pengaturan-umum', label: 'Pengaturan Umum', icon: BITMAPS.pengaturan, large: true, perm: 'pengaturan.umum' },
+                    { key: 'periode', label: 'Periode Transaksi', icon: BITMAPS.pengaturan, perm: 'pengaturan.periode' },
+                    { key: 'nomor-transaksi', label: 'Nomor Transaksi', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.nomor' },
                     { key: 'nomor-master', label: 'Nomor Master', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.umum' },
                     { key: 'database', label: 'Koneksi Database', icon: BITMAPS.database, large: true },
-                    { key: 'user', label: 'Daftar User', icon: BITMAPS.userSmall, perm: 'pengaturan.user' },
                     { key: 'logout', label: 'Logout User', icon: BITMAPS.logout },
                 ],
             },
@@ -419,7 +423,14 @@ export default function RibbonLayout({
         router.post('/logout');
     };
 
-    const currentRibbon = DEFAULT_RIBBON_TABS.find((t) => t.id === activeRibbon) || DEFAULT_RIBBON_TABS[0];
+    // Tampilan Menu (Kelompok Akses, tab 4): hanya UX; middleware tetap penjaga utama.
+    // Grup lama yang belum pernah menyimpan pengaturan menu melihat semua tab.
+    const hasMenuConfig = Object.keys(permissions).some((k) => k.startsWith('menu.'));
+    const isSuper = Boolean(authUser?.user_group?.is_super_admin);
+    const visibleRibbonTabs = DEFAULT_RIBBON_TABS.filter(
+        (t) => !authUser || isSuper || !hasMenuConfig || permissions[`menu.${t.id}`]?.view,
+    );
+    const currentRibbon = visibleRibbonTabs.find((t) => t.id === activeRibbon) || visibleRibbonTabs[0] || DEFAULT_RIBBON_TABS[0];
 
     const canAccessItem = (item) => {
         if (!item.perm || !authUser) {
@@ -454,6 +465,12 @@ export default function RibbonLayout({
         sales: '/master/sales',
         point: '/master/point-pelanggan',
         'nomor-master': '/pengaturan/nomor-master',
+        'kelompok-akses': '/pengaturan/kelompok-akses',
+        user: '/pengaturan/user',
+        perusahaan: '/pengaturan/perusahaan',
+        'pengaturan-umum': '/pengaturan/umum',
+        periode: '/pengaturan/periode',
+        'nomor-transaksi': '/pengaturan/nomor-transaksi',
         po: '/pembelian/po',
         beli: '/pembelian/beli',
         'retur-beli': '/pembelian/retur',
@@ -520,7 +537,7 @@ export default function RibbonLayout({
                     </button>
 
                     <nav className="ml-2 flex items-end gap-0.5 self-end">
-                        {DEFAULT_RIBBON_TABS.map((tab) => {
+                        {visibleRibbonTabs.map((tab) => {
                             const isActive = tab.id === activeRibbon && !collapsed;
                             return (
                                 <button

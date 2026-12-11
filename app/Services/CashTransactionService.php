@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\AccountAccessService;
 use App\Models\Account;
 use App\Models\AccountLink;
 use App\Models\Bank;
@@ -90,6 +91,10 @@ class CashTransactionService
             $lines = $this->normalizeLines($data['lines'] ?? [], $akun);
             $total = round(array_sum(array_column($lines, 'jumlah')), 2);
         }
+
+        // Akses Akun Buku Besar (Fase 8A): akun kas/bank dan akun lawan harus boleh dipakai user ini.
+        $access = app(AccountAccessService::class);
+        $access->assertAllowed($user, array_filter([$akun, $tujuan, ...array_column($lines, 'account_kode'), $existing?->account_kode, $existing?->account_tujuan]), 'account_kode');
 
         return DB::transaction(function () use ($jenis, $data, $user, $existing, $tanggal, $akun, $tujuan, $lines, $total) {
             // Periode terkunci: tanggal lama (yang diubah) maupun baru harus terbuka.

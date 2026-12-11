@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Akuntansi;
 
+use App\Services\AccountAccessService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Akuntansi\CashTransactionRequest;
 use App\Models\Account;
@@ -26,6 +27,7 @@ class CashTransactionController extends Controller
     public function __construct(
         private readonly CashTransactionService $service,
         private readonly DocumentNumberService $numbers,
+        private readonly AccountAccessService $access,
     ) {}
 
     private function meta(string $jenis): array
@@ -56,6 +58,7 @@ class CashTransactionController extends Controller
             ->with(['account:kode,nama', 'creator:id,username', 'updater:id,username'])
             ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('no_transaksi', 'like', "%{$q}%")
                 ->orWhere('keterangan', 'like', "%{$q}%")->orWhere('account_kode', 'like', "%{$q}%")))
+            ->when(($boleh = $this->access->allowedCodes($request->user())) !== null, fn ($w) => $w->whereIn('account_kode', $boleh))
             ->when($hari > 0, fn ($w) => $w->where('tanggal', '>=', now()->subDays($hari)->toDateString()))
             ->orderBy($urut, $arah)->orderByDesc('id')
             ->paginate(50)->withQueryString()
@@ -113,6 +116,7 @@ class CashTransactionController extends Controller
         $meta = $this->meta($jenis);
         abort_unless($transaction->jenis === $jenis, 404);
         $no = $transaction->no_transaksi;
+        $this->access->abortUnlessAllowed($request->user(), array_filter([$transaction->account_kode, $transaction->account_tujuan]));
         $this->service->delete($transaction);
 
         $target = $request->input('from') === 'form' ? "{$meta['base']}/baru" : $meta['base'];
@@ -124,7 +128,12 @@ class CashTransactionController extends Controller
     {
         $meta = $this->meta($jenis);
         $names = Account::query()->detail()->orderBy('kode')->pluck('nama', 'kode');
-        $cash = collect($this->service->cashAccountCodes())->map(fn ($k) => ['kode' => $k, 'nama' => $names[$k] ?? ''])->values();
+        if ($tx) {
+            $this->access->abortUnlessAllowed($request->user(), array_filter([$tx->account_kode, $tx->account_tujuan]));
+        }
+        $boleh = $this->access->allowedCodes($request->user());
+        $names = $boleh === null ? $names : $names->only($boleh);
+        $cash = collect($this->service->cashAccountCodes())->filter(fn ($k) => $boleh === null || in_array($k, $boleh, true))->map(fn ($k) => ['kode' => $k, 'nama' => $names[$k] ?? ''])->values();
 
         return Inertia::render('Akuntansi/Kas/Form', [
             'jenis' => $jenis, 'title' => $meta['form'], 'listTitle' => $meta['title'], 'base' => $meta['base'],

@@ -36,6 +36,9 @@ class CashReport extends ReportDefinition
         if (($f['akun'] ?? '') !== '') {
             $q->where('t.account_kode', $f['akun']);
         }
+        if (($boleh = $this->allowedAccounts($f)) !== null) {
+            $q->whereIn('t.account_kode', $boleh);
+        }
 
         if ($this->jenis === CashTransaction::TRANSFER) {
             $rows = $q->leftJoin('accounts as b', 'b.kode', '=', 't.account_tujuan')->orderBy('t.tanggal')->orderBy('t.no_transaksi')

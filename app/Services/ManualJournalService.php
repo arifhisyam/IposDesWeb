@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\AccountAccessService;
 use App\Models\Account;
 use App\Models\Journal;
 use App\Models\User;
@@ -36,6 +37,7 @@ class ManualJournalService
     public function create(array $data, ?User $user = null): Journal
     {
         $lines = $this->normalize($data['lines'] ?? []);
+        app(AccountAccessService::class)->assertAllowed($user, array_column($lines, 'account_kode'), 'lines');
         $tanggal = Carbon::parse($data['tanggal'])->startOfDay();
 
         return DB::transaction(function () use ($data, $user, $lines, $tanggal) {
@@ -53,6 +55,9 @@ class ManualJournalService
     {
         $this->assertManual($journal);
         $lines = $this->normalize($data['lines'] ?? []);
+        $access = app(AccountAccessService::class);
+        $access->assertAllowed($user, array_column($lines, 'account_kode'), 'lines');
+        $access->assertAllowed($user, $journal->lines()->pluck('account_kode'), 'lines'); // jurnal lama juga harus boleh diakses
         $tanggal = Carbon::parse($data['tanggal'])->startOfDay();
 
         return DB::transaction(function () use ($journal, $data, $user, $lines, $tanggal) {

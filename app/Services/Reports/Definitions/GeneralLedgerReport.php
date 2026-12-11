@@ -31,6 +31,10 @@ class GeneralLedgerReport extends ReportDefinition
         $sampai = Ledger::iso($f['sampai'] ?? null, now()->toDateString());
         $prior = Carbon::parse($dari)->subDay()->toDateString();
         $akun = ($f['akun'] ?? '') !== '' ? (string) $f['akun'] : null;
+        $boleh = $this->allowedAccounts($f);
+        if ($akun && $boleh !== null && ! in_array($akun, $boleh, true)) {
+            abort(403, 'Anda tidak memiliki akses ke akun buku besar ini.');
+        }
         $svc = new AccountBalances;
         $accounts = $svc->accounts();
 
@@ -38,6 +42,7 @@ class GeneralLedgerReport extends ReportDefinition
         $q = DB::table('journal_lines as l')->join('journals as j', 'j.id', '=', 'l.journal_id')
             ->whereDate('j.tanggal', '>=', $dari)->whereDate('j.tanggal', '<=', $sampai);
         $akun && $q->where('l.account_kode', $akun);
+        $boleh !== null && $q->whereIn('l.account_kode', $boleh);
         $lines = $q->orderBy('l.account_kode')->orderBy('j.tanggal')->orderBy('j.no_transaksi')->orderBy('l.id')
             ->get(['l.account_kode as kode', 'j.tanggal', 'j.no_transaksi', 'j.jenis', 'l.keterangan', 'j.keterangan as ket_jurnal', 'l.debit', 'l.kredit']);
 
@@ -46,6 +51,7 @@ class GeneralLedgerReport extends ReportDefinition
             $by[$l->kode][] = $l;
         }
         $kodes = $akun ? [$akun] : array_unique(array_merge(array_keys($by), array_keys(array_filter($awal, fn ($t) => abs($t['d'] - $t['k']) >= 0.005))));
+        $boleh !== null && $kodes = array_values(array_intersect($kodes, $boleh));
         sort($kodes);
 
         $rows = [];

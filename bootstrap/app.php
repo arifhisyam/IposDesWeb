@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'permission' => \App\Http\Middleware\CheckPermission::class,
+            'active' => \App\Http\Middleware\EnsureUserActive::class,
             'db.selected' => \App\Http\Middleware\EnsureDatabaseSelected::class,
         ]);
 

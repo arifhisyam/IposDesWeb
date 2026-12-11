@@ -6,24 +6,33 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Format: 0001/BL/UTM/1226  (urut/prefix/kantor/bulanTahun) - sesuai iPos 4.0.
- * Counter di-reset tiap bulan per prefix + kantor.
+ * Penomoran dokumen. Bawaan iPos 4.0: 0001/BL/UTM/1226 (urut/prefix/kantor/bulanTahun, reset bulanan).
+ * Format dapat diubah per modul + dept/gudang lewat Pengaturan Nomor Transaksi (TransactionNumberService).
+ * Counter dinaikkan di dalam transaksi dengan lockForUpdate; indeks unik (prefix, kantor, periode) menjaga keunikan.
  */
 class DocumentNumberService
 {
+    public function __construct(private readonly TransactionNumberService $formats = new TransactionNumberService) {}
+
     public function peek(string $prefix, ?string $kantor = null, ?Carbon $date = null): string
     {
-        [$kantor, $periode] = $this->keys($kantor, $date);
+        $kantor = $kantor ?: 'UTM';
+        $date ??= now();
+        $s = $this->formats->settings($prefix, $kantor);
+        $periode = TransactionNumberService::periodKey($s['reset'], $date);
         $last = (int) DB::table('document_counters')->where(compact('prefix', 'kantor', 'periode'))->value('last');
 
-        return $this->format($last + 1, $prefix, $kantor, $periode);
+        return $this->formats->render($s['parts'], $s['digit'], $last + 1, $kantor, $date);
     }
 
     public function next(string $prefix, ?string $kantor = null, ?Carbon $date = null): string
     {
-        [$kantor, $periode] = $this->keys($kantor, $date);
+        $kantor = $kantor ?: 'UTM';
+        $date ??= now();
 
-        return DB::transaction(function () use ($prefix, $kantor, $periode) {
+        return DB::transaction(function () use ($prefix, $kantor, $date) {
+            $s = $this->formats->settings($prefix, $kantor);
+            $periode = TransactionNumberService::periodKey($s['reset'], $date);
             $row = DB::table('document_counters')->where(compact('prefix', 'kantor', 'periode'))->lockForUpdate()->first();
             if (! $row) {
                 DB::table('document_counters')->insert(compact('prefix', 'kantor', 'periode') + ['last' => 1, 'created_at' => now(), 'updated_at' => now()]);
@@ -33,17 +42,7 @@ class DocumentNumberService
                 DB::table('document_counters')->where('id', $row->id)->update(['last' => $n, 'updated_at' => now()]);
             }
 
-            return $this->format($n, $prefix, $kantor, $periode);
+            return $this->formats->render($s['parts'], $s['digit'], $n, $kantor, $date);
         });
-    }
-
-    private function keys(?string $kantor, ?Carbon $date): array
-    {
-        return [$kantor ?: 'UTM', ($date ?? now())->format('my')];
-    }
-
-    private function format(int $n, string $prefix, string $kantor, string $periode): string
-    {
-        return sprintf('%04d/%s/%s/%s', $n, $prefix, $kantor, $periode);
     }
 }

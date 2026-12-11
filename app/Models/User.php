@@ -55,6 +55,7 @@ class User extends Authenticatable
             'edit' => 'can_edit',
             'delete' => 'can_delete',
             'print' => 'can_print',
+            'lock' => 'can_lock',
             default => 'can_view',
         };
 
@@ -85,6 +86,7 @@ class User extends Authenticatable
                         'edit' => true,
                         'delete' => true,
                         'print' => true,
+                        'lock' => true,
                     ],
                 ])
                 ->all();
@@ -99,6 +101,7 @@ class User extends Authenticatable
                     'edit' => (bool) $perm->pivot->can_edit,
                     'delete' => (bool) $perm->pivot->can_delete,
                     'print' => (bool) $perm->pivot->can_print,
+                    'lock' => (bool) $perm->pivot->can_lock,
                 ],
             ])
             ->all();

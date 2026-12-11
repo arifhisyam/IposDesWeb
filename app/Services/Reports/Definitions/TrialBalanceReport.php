@@ -28,7 +28,11 @@ class TrialBalanceReport extends ReportDefinition
         $before = $svc->totals(null, Carbon::parse($dari)->subDay()->toDateString());
         $during = $svc->totals($dari, $sampai);
         $rows = [];
+        $boleh = $this->allowedAccounts($f);
         foreach ($svc->accounts() as $kode => $a) {
+            if ($boleh !== null && ! in_array($kode, $boleh, true)) {
+                continue;
+            }
             $b = $before[$kode] ?? ['d' => 0, 'k' => 0];
             $m = $during[$kode] ?? ['d' => 0, 'k' => 0];
             $awal = round($b['d'] - $b['k'], 2);

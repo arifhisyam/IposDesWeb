@@ -70,10 +70,28 @@ class RbacSeeder extends Seeder
             ['module' => 'Laporan', 'key' => 'laporan.keuangan', 'label' => 'Laporan Buku Besar, Neraca & Laba Rugi'],
 
             // Pengaturan
+            ['module' => 'Tampilan Menu', 'key' => 'menu.kasir', 'label' => 'Modul Kasir : Langsung Tampil Modul Kasir'],
+            ['module' => 'Tampilan Menu', 'key' => 'menu.master', 'label' => 'Tampil Menu Master'],
+            ['module' => 'Tampilan Menu', 'key' => 'menu.pembelian', 'label' => 'Tampil Menu Pembelian'],
+            ['module' => 'Tampilan Menu', 'key' => 'menu.penjualan', 'label' => 'Tampil Menu Penjualan'],
+            ['module' => 'Tampilan Menu', 'key' => 'menu.persediaan', 'label' => 'Tampil Menu Persediaan'],
+            ['module' => 'Tampilan Menu', 'key' => 'menu.akuntansi', 'label' => 'Tampil Menu Akuntansi'],
+            ['module' => 'Tampilan Menu', 'key' => 'menu.proses', 'label' => 'Tampil Menu Proses Data'],
+            ['module' => 'Tampilan Menu', 'key' => 'menu.laporan', 'label' => 'Tampil Menu Laporan'],
+            ['module' => 'Tampilan Menu', 'key' => 'menu.pengaturan', 'label' => 'Tampil Menu Pengaturan'],
+            ['module' => 'Pengaturan', 'key' => 'penjualan.history_harga_placeholder_removed', 'label' => ''],
             ['module' => 'Pengaturan', 'key' => 'pengaturan.user', 'label' => 'Daftar User & Kelompok Akses'],
-            ['module' => 'Pengaturan', 'key' => 'pengaturan.umum', 'label' => 'Data Perusahaan & Pengaturan Umum'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.umum', 'label' => 'Pengaturan Umum'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.perusahaan', 'label' => 'Data Perusahaan'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.periode', 'label' => 'Pengaturan Periode Akuntansi'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.nomor', 'label' => 'Pengaturan Nomor Transaksi dan Master'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.import', 'label' => 'Import Data'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.export', 'label' => 'Export Data'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.backup', 'label' => 'Backup Database'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.restore', 'label' => 'Restore Database'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.kosongkan', 'label' => 'Kosongkan Data'],
             ['module' => 'Pengaturan', 'key' => 'pengaturan.hardware', 'label' => 'Mini Printer, Customer Display & Tema'],
-            ['module' => 'Pengaturan', 'key' => 'pengaturan.database', 'label' => 'Import, Export, Backup & Restore Database'],
+            ['module' => 'Pengaturan', 'key' => 'pengaturan.database', 'label' => 'Pengaturan Database'],
         ];
 
         $permissionsByKey = [];

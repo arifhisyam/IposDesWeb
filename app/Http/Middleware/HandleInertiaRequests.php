@@ -43,8 +43,27 @@ class HandleInertiaRequests extends Middleware
             // Fallback to default connection metadata if migrations have not run yet.
         }
 
+        $company = null;
+        $appearance = null;
+        try {
+            if (Schema::hasTable('company_profiles')) {
+                $company = \App\Models\CompanyProfile::current()->letterhead();
+                $settings = app(\App\Services\AppSettingService::class);
+                $path = $settings->get('background_path');
+                $appearance = [
+                    'background_mode' => $settings->get('background_mode'),
+                    'background_preset' => $settings->get('background_preset'),
+                    'background_url' => $path ? \Illuminate\Support\Facades\Storage::disk('public')->url($path) : null,
+                ];
+            }
+        } catch (\Throwable) {
+            // migrasi Fase 8A belum dijalankan
+        }
+
         return [
             ...parent::share($request),
+            'company' => $user ? $company : null,
+            'appearance' => $user ? $appearance : null,
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

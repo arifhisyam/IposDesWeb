@@ -2,6 +2,52 @@ import React, { useEffect, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { BITMAPS } from './AssetMap';
 
+// ---------------------------------------------------------------- Helper menu Laporan (tombol besar + chevron dropdown)
+const OP = 'laporan.operasional';
+const HP = 'laporan.hutang_piutang';
+const KU = 'laporan.keuangan';
+
+/** Item laporan di dalam dropdown: key `lap-xxx` otomatis menuju /laporan/xxx. */
+const lap = (slug, label, perm, icon = 'doc-small') => ({ key: `lap-${slug}`, label, perm, icon });
+
+/** Tombol ribbon besar yang membuka dropdown (chevron ke bawah). */
+const menuBtn = (label, icon, menu) => ({ key: `menu-${label}`, label, icon, large: true, menu });
+
+/** Ikon dokumen & grafik (SVG) untuk tombol laporan. */
+function ReportIcon({ kind, className = 'h-7 w-7' }) {
+    if (kind === 'chart' || kind === 'chart-small') {
+        return (
+            <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+                <rect x="3" y="3" width="26" height="26" rx="2" fill="#fff" stroke="#8aa0b8" />
+                <rect x="7" y="17" width="4" height="9" fill="#3b82f6" />
+                <rect x="14" y="10" width="4" height="16" fill="#f59e0b" />
+                <rect x="21" y="14" width="4" height="12" fill="#22c55e" />
+                <path d="M6 14 L12 9 L18 12 L26 5" fill="none" stroke="#ef4444" strokeWidth="1.6" />
+            </svg>
+        );
+    }
+    return (
+        <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+            <path d="M7 3 H20 L26 9 V29 H7 Z" fill="#fff" stroke="#8aa0b8" strokeWidth="1.2" />
+            <path d="M20 3 V9 H26" fill="#e5edf6" stroke="#8aa0b8" strokeWidth="1.2" />
+            <g stroke="#9fb1c6" strokeWidth="1.4">
+                <path d="M10 13 H23" />
+                <path d="M10 17 H23" />
+                <path d="M10 21 H23" />
+                <path d="M10 25 H19" />
+            </g>
+        </svg>
+    );
+}
+
+/** Render ikon item: string path (bitmap) atau kode ikon laporan. */
+function ItemIcon({ icon, className }) {
+    if (typeof icon === 'string' && (icon.startsWith('/') || icon.startsWith('http'))) {
+        return <img src={icon} alt="" className={className} />;
+    }
+    return <ReportIcon kind={icon} className={className} />;
+}
+
 const DEFAULT_RIBBON_TABS = [
     {
         id: 'master',
@@ -144,7 +190,6 @@ const DEFAULT_RIBBON_TABS = [
                 items: [
                     { key: 'perkiraan', label: 'Daftar Perkiraan', icon: BITMAPS.perkiraan, large: true, perm: 'akuntansi.perkiraan' },
                     { key: 'jurnal', label: 'Daftar Jurnal', icon: BITMAPS.jurnal, large: true, perm: 'akuntansi.jurnal' },
-                    { key: 'buku-besar', label: 'Buku Besar', icon: BITMAPS.bukuBesar, large: true, perm: 'laporan.keuangan' },
                 ],
             },
             {
@@ -184,117 +229,115 @@ const DEFAULT_RIBBON_TABS = [
         label: 'Laporan',
         groups: [
             {
-                title: 'Laporan Master',
+                title: 'Master',
                 items: [
-                    { key: 'lap-data-item', label: 'Data Item', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-data-item-multi-harga', label: 'Item Multi Harga', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-data-supplier', label: 'Supplier', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-data-pelanggan', label: 'Pelanggan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-data-sales', label: 'Sales', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    menuBtn('Laporan Master', 'doc', [
+                        lap('data-item', 'Daftar Item', OP),
+                        lap('data-item-multi-harga', 'Daftar Item Multi Harga', OP),
+                        lap('data-supplier', 'Daftar Supplier', OP),
+                        lap('data-pelanggan', 'Daftar Pelanggan', OP),
+                        lap('data-sales', 'Daftar Sales', OP),
+                    ]),
                 ],
             },
             {
-                title: 'Laporan Pembelian',
+                title: 'Pembelian',
                 items: [
-                    { key: 'lap-pesanan-pembelian', label: 'Pesanan Pembelian', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-pembelian', label: 'Pembelian', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-retur-beli', label: 'Retur Pembelian', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-pembelian-per-item', label: 'Pembelian per Item', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    menuBtn('Laporan Pembelian', 'doc', [
+                        lap('pesanan-pembelian', 'Pesanan Pembelian', OP),
+                        lap('pembelian', 'Pembelian', OP),
+                        lap('retur-beli', 'Retur Pembelian', OP),
+                        lap('pembelian-per-item', 'Pembelian per Item', OP),
+                    ]),
                 ],
             },
             {
-                title: 'Laporan Penjualan',
+                title: 'Penjualan',
                 items: [
-                    { key: 'lap-pesanan-penjualan', label: 'Pesanan Penjualan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-penjualan', label: 'Penjualan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-retur-penjualan', label: 'Retur Penjualan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-penjualan-per-item', label: 'Penjualan per Item', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-retur-penjualan-per-item', label: 'Retur Jual per Item', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-penjualan-wilayah', label: 'Per Wilayah Pelanggan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-penjualan-wilayah-jenis-merek', label: 'Per Wilayah Jenis Merek', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-komisi-sales', label: 'Komisi Sales', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-pembayaran-kartu', label: 'Kartu Debit & Kredit', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-pembayaran-emoney', label: 'Pembayaran E-Money', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-point-pelanggan', label: 'Point Pelanggan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    menuBtn('Laporan Penjualan', 'doc', [
+                        lap('pesanan-penjualan', 'Pesanan Penjualan', OP),
+                        lap('penjualan', 'Penjualan', OP),
+                        lap('retur-penjualan', 'Retur Penjualan', OP),
+                        lap('penjualan-per-item', 'Penjualan per Item', OP),
+                        lap('retur-penjualan-per-item', 'Retur Penjualan per Item', OP),
+                        lap('penjualan-wilayah', 'Penjualan per Wilayah Pelanggan', OP),
+                        lap('penjualan-wilayah-jenis-merek', 'Penjualan per Wilayah Jenis Merek', OP),
+                        lap('komisi-sales', 'Komisi Sales', OP),
+                        lap('pembayaran-kartu', 'Pembayaran Kartu Debit & Kredit', OP),
+                        lap('pembayaran-emoney', 'Pembayaran E-Money', OP),
+                        lap('point-pelanggan', 'Point Pelanggan', OP),
+                        { ...lap('grafik-penjualan-item', 'Grafik Penjualan Item Terbaik', OP, 'chart-small'), separator: true },
+                        lap('grafik-penjualan-harian', 'Grafik Penjualan Harian', OP, 'chart-small'),
+                        lap('grafik-penjualan-bulanan', 'Grafik Penjualan Bulanan', OP, 'chart-small'),
+                        lap('grafik-kedatangan-pelanggan', 'Grafik Kedatangan Pelanggan', OP, 'chart-small'),
+                        { key: 'faktur-pajak', label: 'Csv Faktur Pajak Keluaran', icon: BITMAPS.datasheet, perm: 'penjualan.transaksi' },
+                    ]),
                 ],
             },
             {
-                title: 'Laporan Hutang',
+                title: 'Hutang Piutang',
                 items: [
-                    { key: 'lap-beredar-hutang', label: 'Hutang Beredar', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-umur-hutang', label: 'Umur Hutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-buku-bantu-hutang', label: 'Buku Bantu Hutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-mutasi-hutang', label: 'Mutasi Hutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-buku-transaksi-hutang', label: 'Hutang per Transaksi', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-pembayaran-hutang', label: 'Pembayaran Hutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    menuBtn('Laporan Hutang', 'doc', [
+                        lap('beredar-hutang', 'Hutang Beredar', HP),
+                        lap('umur-hutang', 'Umur Hutang', HP),
+                        lap('buku-bantu-hutang', 'Buku Bantu Hutang', HP),
+                        lap('mutasi-hutang', 'Mutasi Hutang', HP),
+                        lap('buku-transaksi-hutang', 'Buku Hutang per Transaksi', HP),
+                        lap('pembayaran-hutang', 'Pembayaran Hutang', HP),
+                    ]),
+                    menuBtn('Laporan Piutang', 'doc', [
+                        lap('beredar-piutang', 'Piutang Beredar', HP),
+                        lap('piutang-sales', 'Piutang per Sales', HP),
+                        lap('piutang-wilayah', 'Piutang Wilayah', HP),
+                        lap('umur-piutang', 'Umur Piutang', HP),
+                        lap('buku-bantu-piutang', 'Buku Bantu Piutang', HP),
+                        lap('mutasi-piutang', 'Mutasi Piutang', HP),
+                        lap('buku-transaksi-piutang', 'Buku Piutang per Transaksi', HP),
+                        lap('pembayaran-piutang', 'Pembayaran Piutang', HP),
+                    ]),
                 ],
             },
             {
-                title: 'Laporan Piutang',
+                title: 'Persediaan',
                 items: [
-                    { key: 'lap-beredar-piutang', label: 'Piutang Beredar', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-piutang-sales', label: 'Piutang per Sales', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-piutang-wilayah', label: 'Piutang Wilayah', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-umur-piutang', label: 'Umur Piutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-buku-bantu-piutang', label: 'Buku Bantu Piutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-mutasi-piutang', label: 'Mutasi Piutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-buku-transaksi-piutang', label: 'Piutang per Transaksi', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-pembayaran-piutang', label: 'Pembayaran Piutang', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
+                    menuBtn('Laporan Persediaan', 'doc', [
+                        lap('mutasi-item', 'Mutasi Item', HP),
+                        lap('item-masuk', 'Item Masuk', HP),
+                        lap('item-keluar', 'Item Keluar', HP),
+                        lap('item-opname', 'Item Opname', HP),
+                        lap('item-transfer', 'Item Transfer', HP),
+                        lap('item-serial', 'Item Serial', HP),
+                        lap('history-serial', 'History Serial', HP),
+                    ]),
                 ],
             },
             {
-                title: 'Laporan Persediaan',
+                title: 'Akuntansi',
                 items: [
-                    { key: 'lap-mutasi-item', label: 'Mutasi Item', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-item-masuk', label: 'Item Masuk', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-item-keluar', label: 'Item Keluar', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-item-opname', label: 'Item Opname', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-item-transfer', label: 'Item Transfer', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-item-serial', label: 'Item Serial', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                    { key: 'lap-history-serial', label: 'History Serial', icon: BITMAPS.laporan, perm: 'laporan.hutang_piutang' },
-                ],
-            },
-            {
-                title: 'Laporan Kas & Perkiraan',
-                items: [
-                    { key: 'lap-daftar-perkiraan', label: 'Daftar Perkiraan', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-laporan-kas-masuk', label: 'Kas Masuk', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-laporan-kas-keluar', label: 'Kas Keluar', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-laporan-kas-transfer', label: 'Kas Transfer', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                ],
-            },
-            {
-                title: 'Analisa Laba Jual',
-                items: [
-                    { key: 'lap-laba-per-item', label: 'Laba per Item', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-laba-per-penjualan', label: 'Laba per Penjualan', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                ],
-            },
-            {
-                title: 'Jurnal & Buku Besar',
-                items: [
-                    { key: 'lap-daftar-jurnal', label: 'Daftar Jurnal', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-jurnal-tidak-seimbang', label: 'Jurnal Tidak Seimbang', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-buku-besar', label: 'Buku Besar', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-neraca-saldo', label: 'Neraca Saldo', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-neraca-lajur', label: 'Neraca Lajur', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                ],
-            },
-            {
-                title: 'Laporan Keuangan',
-                items: [
-                    { key: 'lap-neraca', label: 'Neraca', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-laba-rugi', label: 'Laba Rugi', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                    { key: 'lap-laba-rugi-ytd', label: 'Laba Rugi YTD', icon: BITMAPS.laporan, perm: 'laporan.keuangan' },
-                ],
-            },
-            {
-                title: 'Grafik Analisa',
-                items: [
-                    { key: 'lap-grafik-penjualan-item', label: 'Item Terbaik', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-grafik-penjualan-harian', label: 'Penjualan Harian', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-grafik-penjualan-bulanan', label: 'Penjualan Bulanan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
-                    { key: 'lap-grafik-kedatangan-pelanggan', label: 'Kedatangan Pelanggan', icon: BITMAPS.laporan, perm: 'laporan.operasional' },
+                    { ...lap('daftar-perkiraan', 'Daftar Perkiraan', KU), icon: 'doc', large: true },
+                    menuBtn('Laporan Kas', 'doc', [
+                        lap('laporan-kas-masuk', 'Kas Masuk', KU),
+                        lap('laporan-kas-keluar', 'Kas Keluar', KU),
+                        lap('laporan-kas-transfer', 'Kas Transfer', KU),
+                    ]),
+                    menuBtn('Laba Jual', 'doc', [
+                        lap('laba-per-item', 'Laba per Item', KU),
+                        lap('laba-per-penjualan', 'Laba per Penjualan', KU),
+                    ]),
+                    menuBtn('Data Jurnal', 'doc', [
+                        lap('daftar-jurnal', 'Daftar Jurnal', KU),
+                        lap('jurnal-tidak-seimbang', 'Analisa Jurnal Tidak Seimbang', KU),
+                    ]),
+                    menuBtn('Buku Besar', 'doc', [
+                        lap('buku-besar', 'Buku Besar', KU),
+                        lap('neraca-saldo', 'Neraca Saldo', KU),
+                        lap('neraca-lajur', 'Neraca Lajur', KU),
+                    ]),
+                    menuBtn('Keuangan', 'doc', [
+                        lap('neraca', 'Neraca', KU),
+                        lap('laba-rugi', 'Laba Rugi', KU),
+                        lap('laba-rugi-ytd', 'Laba Rugi YTD', KU),
+                    ]),
                 ],
             },
         ],
@@ -306,26 +349,50 @@ const DEFAULT_RIBBON_TABS = [
             {
                 title: 'Sistem',
                 items: [
-                    { key: 'kelompok-akses', label: 'Kelompok Akses', icon: BITMAPS.userSmall, large: true, perm: 'pengaturan.user' },
-                    { key: 'user', label: 'Daftar User', icon: BITMAPS.userSmall, perm: 'pengaturan.user' },
+                    menuBtn('Data User', BITMAPS.userBig, [
+                        { key: 'kelompok-akses', label: 'Kelompok Akses User', icon: BITMAPS.userGrup, perm: 'pengaturan.user' },
+                        { key: 'user', label: 'Daftar User', icon: BITMAPS.userSuit, perm: 'pengaturan.user' },
+                    ]),
                     { key: 'perusahaan', label: 'Data Perusahaan', icon: BITMAPS.home, large: true, perm: 'pengaturan.perusahaan' },
                     { key: 'pengaturan-umum', label: 'Pengaturan Umum', icon: BITMAPS.pengaturan, large: true, perm: 'pengaturan.umum' },
-                    { key: 'periode', label: 'Periode Transaksi', icon: BITMAPS.pengaturan, perm: 'pengaturan.periode' },
-                    { key: 'nomor-transaksi', label: 'Nomor Transaksi', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.nomor' },
-                    { key: 'nomor-master', label: 'Nomor Master', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.umum' },
-                    { key: 'mini-printer', label: 'Mini Printer', icon: BITMAPS.cetak, perm: 'pengaturan.hardware' },
+                    { key: 'periode', label: 'Periode Transaksi', icon: BITMAPS.periode16, perm: 'pengaturan.periode' },
+                    {
+                        key: 'menu-Setting Nomor',
+                        label: 'Setting Nomor',
+                        icon: BITMAPS.notrs ?? BITMAPS.datasheet,
+                        menu: [
+                            { key: 'nomor-transaksi', label: 'No. Transaksi', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.nomor' },
+                            { key: 'nomor-master', label: 'No. Suplier, Pelanggan, Sales', icon: BITMAPS.notrs ?? BITMAPS.datasheet, perm: 'pengaturan.umum' },
+                        ],
+                    },
+                    { key: 'mini-printer', label: 'Mini Printer', icon: BITMAPS.printer16, perm: 'pengaturan.hardware' },
                     { key: 'customer-display', label: 'Customer Display', icon: BITMAPS.monitor, perm: 'pengaturan.hardware' },
-                    { key: 'tema', label: 'Tema', icon: BITMAPS.pengaturan },
+                    {
+                        key: 'menu-Tema',
+                        label: 'Tema',
+                        icon: BITMAPS.tema16,
+                        menu: [
+                            { key: 'tema-classic', label: 'Classic Blue', icon: BITMAPS.tema16, url: '/pengaturan/tema' },
+                            { key: 'tema-silver', label: 'Silver', icon: BITMAPS.tema16, url: '/pengaturan/tema' },
+                            { key: 'tema-dark', label: 'Dark / Pro', icon: BITMAPS.tema16, url: '/pengaturan/tema' },
+                        ],
+                    },
                     { key: 'tentang', label: 'Informasi', icon: BITMAPS.info },
                 ],
             },
             {
                 title: 'Import & Export',
                 items: [
-                    { key: 'import-item', label: 'Import Item', icon: BITMAPS.excel, large: true, perm: 'pengaturan.import' },
-                    { key: 'import-supplier', label: 'Import Supplier', icon: BITMAPS.excel, perm: 'pengaturan.import' },
-                    { key: 'import-pelanggan', label: 'Import Pelanggan', icon: BITMAPS.excel, perm: 'pengaturan.import' },
-                    { key: 'export-item', label: 'Export Item', icon: BITMAPS.excel, large: true, perm: 'pengaturan.export' },
+                    menuBtn('Dari Excel', BITMAPS.excelBig ?? BITMAPS.excel, [
+                        { key: 'import-item', label: 'Import Data Item dari Excel', perm: 'pengaturan.import' },
+                        { key: 'import-supplier', label: 'Import Data Supplier dari Excel', perm: 'pengaturan.import' },
+                        { key: 'import-pelanggan', label: 'Import Data Pelanggan dari Excel', perm: 'pengaturan.import' },
+                    ]),
+                    menuBtn('Ke Excel', BITMAPS.excelBig ?? BITMAPS.excel, [
+                        { key: 'export-item', label: 'Export Data Item ke Excel', perm: 'pengaturan.export' },
+                        { key: 'export-supplier', label: 'Export Data Supplier ke Excel', perm: 'pengaturan.export', url: '/pengaturan/export/item' },
+                        { key: 'export-pelanggan', label: 'Export Data Pelanggan ke Excel', perm: 'pengaturan.export', url: '/pengaturan/export/item' },
+                    ]),
                     { key: 'import-lama', label: 'Dari Program Lama', icon: BITMAPS.database, large: true, perm: 'pengaturan.import' },
                 ],
             },
@@ -334,8 +401,9 @@ const DEFAULT_RIBBON_TABS = [
                 items: [
                     { key: 'backup', label: 'Backup Database', icon: BITMAPS.databaseSmall, large: true, perm: 'pengaturan.backup' },
                     { key: 'restore', label: 'Restore Database', icon: BITMAPS.databaseNew, large: true, perm: 'pengaturan.restore' },
-                    { key: 'database', label: 'Koneksi Database', icon: BITMAPS.database, large: true },
-                    { key: 'logout', label: 'Logout User', icon: BITMAPS.logout },
+                    { key: 'kosongkan-data', label: 'Kosongkan Data', icon: BITMAPS.databaseSmall, perm: 'pengaturan.restore' },
+                    { key: 'kosongkan-data-pindah-saldo', label: 'Kosongkan Data Pindah Saldo', icon: BITMAPS.databaseSmall, perm: 'pengaturan.restore' },
+                    { key: 'database', label: 'Pengaturan DB', icon: BITMAPS.databaseSearch },
                 ],
             },
         ],
@@ -429,6 +497,7 @@ export default function RibbonLayout({
 
     const [activeRibbon, setActiveRibbon] = useState(initialRibbon);
     const [collapsed, setCollapsed] = useState(false);
+    const [openMenu, setOpenMenu] = useState(null);
     const [tabs, setTabs] = useState(() => syncTabs(loadTabs(), activeWorkspaceTab, pageUrl));
 
     useEffect(() => {
@@ -538,12 +607,23 @@ export default function RibbonLayout({
         'saldo-awal-piutang': '/akuntansi/saldo-awal-piutang',
     };
 
+    const toggleMenu = (item, el) => {
+        if (openMenu?.key === item.key) {
+            setOpenMenu(null);
+            return;
+        }
+        const r = el.getBoundingClientRect();
+        setOpenMenu({ key: item.key, menu: item.menu, left: r.left, top: r.bottom });
+    };
+
     const handleItemClick = (item) => {
         if (onMenuSelect) {
             onMenuSelect(item.key, item);
             return;
         }
-        if (item.key === 'logout') {
+        if (item.url) {
+            router.visit(item.url);
+        } else if (item.key === 'logout') {
             doLogout();
         } else if (item.key.startsWith('lap-')) {
             router.visit(`/laporan/${item.key.slice(4)}`);
@@ -636,14 +716,24 @@ export default function RibbonLayout({
                                                 <button
                                                     key={item.key}
                                                     type="button"
-                                                    onClick={() => handleItemClick(item)}
+                                                    onClick={(e) => {
+                                                        if (item.menu) {
+                                                            toggleMenu(item, e.currentTarget);
+                                                        } else {
+                                                            setOpenMenu(null);
+                                                            handleItemClick(item);
+                                                        }
+                                                    }}
                                                     title={allowed ? item.label : `${item.label} (Tidak ada akses)`}
                                                     className={`flex min-w-[54px] flex-col items-center justify-center gap-0.5 rounded-[2px] px-1.5 py-1 text-center text-[10.5px] leading-tight hover:border hover:border-[#8bb8e8] hover:bg-[#fff8dc] ${
-                                                        allowed ? 'text-[#1e293b]' : 'text-[#94a3b8] opacity-65'
-                                                    }`}
+                                                        openMenu?.key === item.key ? 'border border-[#8bb8e8] bg-[#fff8dc]' : ''
+                                                    } ${allowed ? 'text-[#1e293b]' : 'text-[#94a3b8] opacity-65'}`}
                                                 >
-                                                    <img src={item.icon} alt="" className="h-7 w-7 object-contain" />
-                                                    <span className="max-w-[68px]">{item.label}</span>
+                                                    <ItemIcon icon={item.icon} className="h-7 w-7 object-contain" />
+                                                    <span className="max-w-[68px]">
+                                                        {item.label}
+                                                        {item.menu && <span className="ml-0.5 text-[8px]">▾</span>}
+                                                    </span>
                                                 </button>
                                             );
                                         })}
@@ -656,14 +746,22 @@ export default function RibbonLayout({
                                                         <button
                                                             key={item.key}
                                                             type="button"
-                                                            onClick={() => handleItemClick(item)}
+                                                            onClick={(e) => {
+                                                                if (item.menu) {
+                                                                    toggleMenu(item, e.currentTarget);
+                                                                } else {
+                                                                    setOpenMenu(null);
+                                                                    handleItemClick(item);
+                                                                }
+                                                            }}
                                                             title={allowed ? item.label : `${item.label} (Tidak ada akses)`}
-                                                            className={`flex items-center gap-1 rounded-[2px] px-1.5 py-0.5 text-left text-[11px] hover:bg-[#fff8dc] ${
-                                                                allowed ? 'text-[#1e293b]' : 'text-[#94a3b8] opacity-65'
-                                                            }`}
+                                                            className={`flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 text-left text-[11px] hover:border-[#8bb8e8] hover:bg-[#fff8dc] ${
+                                                                openMenu?.key === item.key ? 'border-[#e0a63a] bg-[#ffe9a8]' : 'border-transparent'
+                                                            } ${allowed ? 'text-[#1e293b]' : 'text-[#94a3b8] opacity-65'}`}
                                                         >
-                                                            <img src={item.icon} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />
+                                                            <ItemIcon icon={item.icon} className="h-4 w-4 shrink-0 object-contain" />
                                                             <span className="whitespace-nowrap">{item.label}</span>
+                                                            {item.menu && <span className="text-[8px]">▾</span>}
                                                         </button>
                                                     );
                                                 })}
@@ -675,6 +773,37 @@ export default function RibbonLayout({
                             );
                         })}
                     </div>
+                )}
+
+                {/* Dropdown chevron (fixed agar tidak terpotong overflow ribbon) */}
+                {openMenu && (
+                    <>
+                        <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
+                        <div
+                            className="fixed z-50 min-w-[200px] max-h-[70vh] overflow-y-auto border border-[#9db3cc] bg-white py-0.5 shadow-lg"
+                            style={{ left: openMenu.left, top: openMenu.top }}
+                        >
+                            {openMenu.menu.map((sub) => {
+                                const allowed = canAccessItem(sub);
+                                return (
+                                    <button
+                                        key={sub.key}
+                                        type="button"
+                                        onClick={() => {
+                                            setOpenMenu(null);
+                                            handleItemClick(sub);
+                                        }}
+                                        className={`flex w-full items-center gap-2 whitespace-nowrap px-2 py-1 text-left text-[12px] hover:bg-[#fff1b8] ${sub.separator ? 'mt-1 border-t border-dashed border-[#b6c4d4] pt-1.5 ' : ''}${
+                                            allowed ? 'text-[#1e293b]' : 'text-[#94a3b8]'
+                                        }`}
+                                    >
+                                        {sub.icon && <ItemIcon icon={sub.icon} className="h-4 w-4 shrink-0 object-contain" />}
+                                        <span className={sub.icon ? '' : 'pl-6'}>{sub.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </>
                 )}
 
                 {/* Open Workspace Tabs (MDI) */}

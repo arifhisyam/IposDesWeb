@@ -35,10 +35,7 @@ export default function MenuUtama({ trialInfo = {} }) {
             >
                 {/* Top Trial Notice & Aktivasi Button */}
                 <div className="relative flex w-full items-start justify-center px-4 pt-3">
-                    <p className="text-center text-[13px] font-bold text-[#6b0f1a] drop-shadow-[0_1px_0_rgba(255,255,255,0.45)]">
-                        Program sudah dibuka sebanyak {trialInfo.opened_count ?? 5} kali dari {trialInfo.max_trial ?? 99}{' '}
-                        batas Trial Program.
-                    </p>
+                    
                     <button
                         type="button"
                         onClick={() => setShowActivationModal(true)}

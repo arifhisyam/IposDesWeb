@@ -87,6 +87,12 @@ export const BITMAPS = {
     userLogin: '/assets/bitmaps/bmp_542_UserLogin.png',
     userSmall: '/assets/bitmaps/bmp_411_Data-User-16.png',
     logout: '/assets/bitmaps/bmp_469_Log_Out_24x24.png',
+    userBig: '/assets/bitmaps/bmp_550_user32.png',
+    userGrup: '/assets/bitmaps/bmp_507_user_grup.png',
+    userSuit: '/assets/bitmaps/bmp_508_user_suit.png',
+    tema16: '/assets/bitmaps/bmp_547_tema16.png',
+    periode16: '/assets/bitmaps/bmp_551_settingperiode16.png',
+    printer16: '/assets/bitmaps/bmp_497_printer16.png',
 };
 
 export const ICONS = {

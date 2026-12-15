@@ -19,7 +19,9 @@ export default function ImportWizard({ mode, entity, title, entities, columns, p
     const toggle = (k) => setPicked((p) => (p.includes(k) ? p.filter((x) => x !== k) : [...p, k]));
     const doPreview = (e) => {
         e.preventDefault();
-        form.transform((d) => ({ ...d, entities: lama ? picked : [entity] })).post('/pengaturan/import-preview', { forceFormData: true, preserveScroll: true });
+        // Inertia v3: transform() tidak bisa dirantai, panggil post() terpisah.
+        form.transform((d) => ({ ...d, entities: lama ? picked : [entity] }));
+        form.post('/pengaturan/import-preview', { forceFormData: true, preserveScroll: true });
     };
     const commit = () => router.post('/pengaturan/import-commit', { token: preview.token, entities: preview.entities }, { preserveScroll: true });
     const cancel = () => router.post('/pengaturan/import-batal', { token: preview.token }, { preserveScroll: true });

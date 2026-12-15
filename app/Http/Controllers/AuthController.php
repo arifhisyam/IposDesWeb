@@ -39,7 +39,7 @@ class AuthController extends Controller
         $credentials = $request->validate([
             'username' => ['required', 'string', 'max:60'],
             'password' => ['required', 'string'],
-            'database_connection_id' => ['nullable', 'integer', 'exists:database_connections,id'],
+            'database_connection_id' => ['nullable', 'integer', 'exists:'.DatabaseConnection::validationTable().',id'],
         ], [
             'username.required' => 'Nama user wajib diisi.',
             'password.required' => 'Password wajib diisi.',
@@ -48,7 +48,8 @@ class AuthController extends Controller
         if (! empty($credentials['database_connection_id'])) {
             $profile = DatabaseConnection::query()->find($credentials['database_connection_id']);
             if ($profile) {
-                $this->dbService->selectProfile($request, $profile);
+                // Pilih + pasang database di request ini juga, supaya user dicari di database tersebut.
+                $this->dbService->switchTo($request, $profile);
             }
         }
 
@@ -71,6 +72,8 @@ class AuthController extends Controller
 
         Auth::login($user);
         $request->session()->regenerate();
+        // Catat database tempat user login; pindah database = wajib login ulang (UseSelectedDatabase).
+        $request->session()->put(\App\Http\Middleware\UseSelectedDatabase::AUTH_DB_KEY, $this->dbService->activeProfile($request)['name'] ?? null);
 
         $user->forceFill(['last_login_at' => now()])->save();
 

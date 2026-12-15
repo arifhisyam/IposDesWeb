@@ -77,7 +77,7 @@ class DatabaseConnectionController extends Controller
             [
                 'display_name' => $validated['display_name'] ?: $validated['name'],
                 'driver' => $validated['driver'],
-                'host' => $validated['host'] ?: '127.0.0.1',
+                'host' => ($validated['host'] ?? null) ?: '127.0.0.1',
                 'port' => $validated['port'] ?: null,
                 'database' => $validated['database'],
                 'username' => $validated['username'] ?: null,
@@ -87,9 +87,10 @@ class DatabaseConnectionController extends Controller
             ]
         );
 
-        $this->dbService->selectProfile($request, $profile);
+        $stay = $this->dbService->switchTo($request, $profile);
+        $msg = "Profil koneksi '{$profile->name}' berhasil disimpan dan dipilih.";
 
-        return back()->with('success', "Profil koneksi '{$profile->name}' berhasil disimpan.");
+        return $stay ? back()->with('success', $msg) : redirect()->route('login')->with('success', $msg.' Silakan login ke database ini.');
     }
 
     public function createDatabase(Request $request): RedirectResponse
@@ -106,12 +107,13 @@ class DatabaseConnectionController extends Controller
 
         $profile = $this->dbService->createSqliteProfile(
             $validated['name'],
-            $validated['host'] ?: '127.0.0.1'
+            ($validated['host'] ?? null) ?: '127.0.0.1'
         );
 
-        $this->dbService->selectProfile($request, $profile);
+        $stay = $this->dbService->switchTo($request, $profile);
+        $msg = "Database baru '{$profile->name}' berhasil dibuat dan disiapkan (tabel + data awal).";
 
-        return back()->with('success', "Database baru '{$profile->name}' berhasil dibuat.");
+        return $stay ? back()->with('success', $msg) : redirect()->route('login')->with('success', $msg.' Silakan login ke database baru.');
     }
 
     public function destroy(Request $request, DatabaseConnection $profile): RedirectResponse
@@ -127,13 +129,13 @@ class DatabaseConnectionController extends Controller
     public function select(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'connection_id' => ['required', 'integer', 'exists:database_connections,id'],
+            'connection_id' => ['required', 'integer', 'exists:'.DatabaseConnection::validationTable().',id'],
         ]);
 
         $profile = DatabaseConnection::query()->findOrFail($validated['connection_id']);
-        $this->dbService->selectProfile($request, $profile);
+        $stay = $this->dbService->switchTo($request, $profile);
 
-        $target = $request->user() ? route('home') : route('login');
+        $target = $stay ? route('home') : route('login');
 
         return redirect($target)->with('success', "Database aktif: {$profile->name}");
     }

@@ -24,6 +24,23 @@ class DatabaseConnection extends Model
         'password',
     ];
 
+    /** Profil koneksi selalu disimpan di database utama, apa pun database data yang sedang aktif. */
+    public function getConnectionName(): ?string
+    {
+        return self::mainConnection();
+    }
+
+    public static function mainConnection(): string
+    {
+        return (string) (config('database.main') ?: config('database.default'));
+    }
+
+    /** Tabel profil dalam format aturan validasi exists/unique ("koneksi.tabel"). */
+    public static function validationTable(): string
+    {
+        return self::mainConnection().'.database_connections';
+    }
+
     protected function casts(): array
     {
         return [

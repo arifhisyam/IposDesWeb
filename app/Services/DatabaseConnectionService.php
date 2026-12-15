@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Models\DatabaseConnection;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Schema;
 use Throwable;
 
 class DatabaseConnectionService
@@ -25,7 +27,7 @@ class DatabaseConnectionService
             return $existing;
         }
 
-        $defaultDriver = config('database.default', 'sqlite');
+        $defaultDriver = DatabaseConnection::mainConnection();
         $defaultDatabase = config("database.connections.{$defaultDriver}.database", database_path('database.sqlite'));
 
         return DatabaseConnection::query()->create([
@@ -122,27 +124,8 @@ class DatabaseConnectionService
                     'message' => "File database SQLite tidak ditemukan: {$resolved}",
                 ];
             }
-            $connectionConfig = [
-                'driver' => 'sqlite',
-                'database' => $resolved,
-                'prefix' => '',
-                'foreign_key_constraints' => true,
-            ];
-        } else {
-            $connectionConfig = [
-                'driver' => $driver,
-                'host' => $params['host'] ?? '127.0.0.1',
-                'port' => $params['port'] ?? ($driver === 'pgsql' ? '5432' : '3306'),
-                'database' => $database,
-                'username' => $params['username'] ?? 'root',
-                'password' => $params['password'] ?? '',
-                'charset' => $driver === 'pgsql' ? 'utf8' : 'utf8mb4',
-                'prefix' => '',
-            ];
-            if ($driver === 'mysql') {
-                $connectionConfig['collation'] = 'utf8mb4_unicode_ci';
-            }
         }
+        $connectionConfig = $this->buildConfig($params);
 
         try {
             DB::purge('ipos_test');
@@ -243,6 +226,31 @@ class DatabaseConnectionService
     }
 
     /**
+     * Pindah ke database profil: siapkan (migrate + data awal), simpan pilihan di session,
+     * dan paksa login ulang bila database berbeda dari tempat user login.
+     *
+     * @return bool true bila user masih login (database tidak berubah)
+     */
+    public function switchTo(Request $request, DatabaseConnection $profile): bool
+    {
+        $this->prepareDatabase($profile);
+
+        $current = $request->session()->get(self::SESSION_KEY)['name'] ?? null;
+        $this->selectProfile($request, $profile);
+
+        $loggedIn = \Illuminate\Support\Facades\Auth::guard('web')->check();
+        if ($loggedIn && $current !== $profile->name) {
+            \Illuminate\Support\Facades\Auth::guard('web')->logout();
+            $request->session()->forget(\App\Http\Middleware\UseSelectedDatabase::AUTH_DB_KEY);
+            $request->session()->regenerate();
+            $loggedIn = false;
+        }
+        $this->activate($profile);
+
+        return $loggedIn;
+    }
+
+    /**
      * Retrieve the currently active connection metadata from session or default profile.
      *
      * @return array<string, mixed>
@@ -255,6 +263,143 @@ class DatabaseConnectionService
         }
 
         return $this->ensureDefaultProfile()->toSafeArray();
+    }
+
+    // ---------------------------------------------------------------- konfigurasi & perpindahan koneksi
+
+    /** Nama koneksi Laravel untuk database data yang dipilih user (bukan database utama). */
+    public const ACTIVE_CONNECTION = 'ipos_active';
+
+    /**
+     * Susun konfigurasi koneksi Laravel dari parameter profil.
+     *
+     * @param  array<string, mixed>  $params
+     * @return array<string, mixed>
+     */
+    public function buildConfig(array $params): array
+    {
+        $driver = $params['driver'] ?? 'sqlite';
+        $database = (string) ($params['database'] ?? '');
+
+        if ($driver === 'sqlite') {
+            return [
+                'driver' => 'sqlite',
+                'database' => $this->resolveSqlitePath($database),
+                'prefix' => '',
+                'foreign_key_constraints' => true,
+            ];
+        }
+
+        $config = [
+            'driver' => $driver,
+            'host' => $params['host'] ?? '127.0.0.1',
+            'port' => $params['port'] ?? ($driver === 'pgsql' ? '5432' : '3306'),
+            'database' => $database,
+            'username' => $params['username'] ?? 'root',
+            'password' => $params['password'] ?? '',
+            'charset' => $driver === 'pgsql' ? 'utf8' : 'utf8mb4',
+            'prefix' => '',
+        ];
+        if ($driver === 'mysql') {
+            $config['collation'] = 'utf8mb4_unicode_ci';
+        }
+
+        return $config;
+    }
+
+    /** @return array<string, mixed> */
+    public function profileConfig(DatabaseConnection $profile): array
+    {
+        return $this->buildConfig([
+            'driver' => $profile->driver,
+            'host' => $profile->host,
+            'port' => $profile->port,
+            'database' => $profile->database,
+            'username' => $profile->username,
+            'password' => $profile->password,
+        ]);
+    }
+
+    /** Apakah profil ini menunjuk ke database utama (koneksi bawaan aplikasi)? */
+    public function isMain(DatabaseConnection $profile): bool
+    {
+        if ($profile->is_default) {
+            return true;
+        }
+        $main = config('database.connections.'.DatabaseConnection::mainConnection(), []);
+        if ($profile->driver !== ($main['driver'] ?? null)) {
+            return false;
+        }
+        if ($profile->driver === 'sqlite') {
+            $a = realpath($this->resolveSqlitePath((string) $profile->database));
+            $b = realpath((string) ($main['database'] ?? ''));
+
+            return $a !== false && $a === $b;
+        }
+
+        return ($profile->host ?? '') === ($main['host'] ?? '') && (string) $profile->port === (string) ($main['port'] ?? '')
+            && $profile->database === ($main['database'] ?? null);
+    }
+
+    /** Profil yang dipilih di session, dibaca ulang dari database utama (null = belum memilih). */
+    public function selectedProfile(Request $request): ?DatabaseConnection
+    {
+        $id = $request->session()->get(self::SESSION_KEY)['id'] ?? null;
+
+        return $id ? DatabaseConnection::query()->find($id) : null;
+    }
+
+    /**
+     * Jadikan database profil ini koneksi default untuk sisa request (semua model, query, backup, restore).
+     * Database utama tetap dipakai lewat koneksi utama untuk profil koneksi, session, cache, dan queue.
+     */
+    public function activate(?DatabaseConnection $profile): void
+    {
+        $main = DatabaseConnection::mainConnection();
+        if (! $profile || $this->isMain($profile)) {
+            DB::setDefaultConnection($main);
+
+            return;
+        }
+
+        $config = $this->profileConfig($profile);
+        if (config('database.connections.'.self::ACTIVE_CONNECTION) !== $config) {
+            DB::purge(self::ACTIVE_CONNECTION);
+            Config::set('database.connections.'.self::ACTIVE_CONNECTION, $config);
+        }
+        DB::setDefaultConnection(self::ACTIVE_CONNECTION);
+    }
+
+    /**
+     * Siapkan database profil: jalankan migration yang belum ada, lalu isi data awal
+     * (kelompok akses + user admin, master pendukung, perkiraan) bila belum ada user sama sekali.
+     * Idempoten: aman dijalankan setiap kali database dipilih.
+     */
+    public function prepareDatabase(DatabaseConnection $profile): void
+    {
+        if ($this->isMain($profile)) {
+            return;
+        }
+
+        $name = 'ipos_setup';
+        $previous = DB::getDefaultConnection();
+        DB::purge($name);
+        Config::set("database.connections.{$name}", $this->profileConfig($profile));
+        try {
+            DB::connection($name)->getPdo();
+            if (Artisan::call('migrate', ['--database' => $name, '--force' => true]) !== 0) {
+                throw new \RuntimeException(trim(Artisan::output()));
+            }
+            if (DB::connection($name)->table('users')->count() === 0
+                && Artisan::call('db:seed', ['--database' => $name, '--class' => \Database\Seeders\DatabaseSeeder::class, '--force' => true]) !== 0) {
+                throw new \RuntimeException(trim(Artisan::output()));
+            }
+        } catch (Throwable $e) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['connection_id' => 'Gagal menyiapkan database: '.$e->getMessage()]);
+        } finally {
+            DB::setDefaultConnection($previous);
+            DB::purge($name);
+        }
     }
 
     private function resolveSqlitePath(string $database): string

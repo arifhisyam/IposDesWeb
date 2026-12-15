@@ -73,7 +73,8 @@ return [
     |
     */
 
-    'connection' => env('SESSION_CONNECTION'),
+    // Session selalu di database utama (bukan database data yang sedang dipilih).
+    'connection' => env('SESSION_CONNECTION', env('DB_CONNECTION', 'sqlite')),
 
     /*
     |--------------------------------------------------------------------------

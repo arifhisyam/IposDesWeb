@@ -189,14 +189,20 @@ class RbacSeeder extends Seeder
             ]
         );
 
+        // Profil dbkasir hanya didaftarkan saat seeding database utama, bukan saat menyiapkan database baru.
+        $main = DatabaseConnection::mainConnection();
+        if (config('database.default') !== $main) {
+            return;
+        }
+
         DatabaseConnection::query()->updateOrCreate(
             ['name' => 'dbkasir'],
             [
                 'display_name' => 'dbkasir (Database Utama)',
-                'driver' => config('database.default', 'sqlite'),
+                'driver' => config('database.connections.'.$main.'.driver', 'sqlite'),
                 'host' => '127.0.0.1',
                 'port' => null,
-                'database' => config('database.connections.'.config('database.default', 'sqlite').'.database', database_path('database.sqlite')),
+                'database' => config('database.connections.'.$main.'.database', database_path('database.sqlite')),
                 'username' => null,
                 'is_default' => true,
                 'is_active' => true,

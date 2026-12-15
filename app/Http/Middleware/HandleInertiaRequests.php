@@ -36,7 +36,7 @@ class HandleInertiaRequests extends Middleware
         ];
 
         try {
-            if (Schema::hasTable('database_connections')) {
+            if (Schema::connection(\App\Models\DatabaseConnection::mainConnection())->hasTable('database_connections')) {
                 $activeConnection = app(DatabaseConnectionService::class)->activeProfile($request);
             }
         } catch (\Throwable) {

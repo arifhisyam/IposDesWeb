@@ -20,6 +20,13 @@ return [
     'default' => env('DB_CONNECTION', 'sqlite'),
 
     /*
+    | Koneksi database utama (dbkasir). Menyimpan profil koneksi, session, cache, dan queue.
+    | Database data yang dipilih user (Koneksi Database) dipasang sebagai koneksi default per request
+    | oleh middleware UseSelectedDatabase; koneksi utama ini tidak pernah ikut berpindah.
+    */
+    'main' => env('DB_CONNECTION', 'sqlite'),
+
+    /*
     |--------------------------------------------------------------------------
     | Database Connections
     |--------------------------------------------------------------------------

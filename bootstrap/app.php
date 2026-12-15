@@ -14,8 +14,15 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
+            \App\Http\Middleware\UseSelectedDatabase::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
         ]);
+        // Database pilihan harus terpasang setelah session dimulai, tetapi sebelum user dimuat
+        // (auth) dan sebelum route model binding, agar semuanya membaca database yang benar.
+        $middleware->prependToPriorityList(
+            before: \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            prepend: \App\Http\Middleware\UseSelectedDatabase::class,
+        );
 
         $middleware->alias([
             'permission' => \App\Http\Middleware\CheckPermission::class,

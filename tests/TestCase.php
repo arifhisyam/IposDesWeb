@@ -16,4 +16,15 @@ abstract class TestCase extends BaseTestCase
             DatabaseConnectionService::SESSION_KEY => ['name' => 'dbkasir'],
         ]);
     }
+
+    protected function tearDown(): void
+    {
+        // Request yang memilih database lain memindahkan koneksi default (UseSelectedDatabase).
+        // Kembalikan ke database utama agar rollback RefreshDatabase mengenai koneksi yang benar.
+        if (isset($this->app)) {
+            $this->app['db']->setDefaultConnection(\App\Models\DatabaseConnection::mainConnection());
+        }
+
+        parent::tearDown();
+    }
 }

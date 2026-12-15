@@ -55,7 +55,7 @@ class DataPurgeService
     {
         $db = preg_replace('/[^A-Za-z0-9_-]/', '', pathinfo((string) DB::connection()->getDatabaseName(), PATHINFO_FILENAME)) ?: 'dbkasir';
 
-        return "backup-sebelum-kosongkan-{$db}-".now()->format('d-m-Y-His').'.sql';
+        return "backup-sebelum-kosongkan-{$db}-".\App\Services\BackupService::stamp('d-m-Y-His').'.sql';
     }
 
     /** Normalisasi nama file: hanya huruf, angka, spasi, titik, - dan _, selalu berakhiran .sql. */

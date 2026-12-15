@@ -19,8 +19,12 @@ class BackupService
 {
     public const MARKER = '-- IPOSWEB-BACKUP v1';
 
-    /** Tabel sementara/infrastruktur yang tidak ikut dibackup. */
-    private const SKIP = ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens'];
+    /**
+     * Tabel sementara/infrastruktur yang tidak ikut dibackup maupun direstore.
+     * database_connections = daftar profil Koneksi Database milik database utama; tidak boleh ikut berpindah
+     * antar database (restore backup database lain ke dbkasir tidak boleh menghapus daftar profil).
+     */
+    public const SKIP = ['sessions', 'cache', 'cache_locks', 'jobs', 'job_batches', 'failed_jobs', 'password_reset_tokens', 'database_connections'];
 
     public function driver(): string
     {
@@ -37,9 +41,15 @@ class BackupService
         return ($db === '' || $db === ':memory:') ? null : $db;
     }
 
+    /** Cap waktu untuk nama file backup, memakai zona waktu ipos.file_timezone (default WIB). */
+    public static function stamp(string $format = 'Ymd-His'): string
+    {
+        return now()->setTimezone((string) config('ipos.file_timezone', 'Asia/Jakarta'))->format($format);
+    }
+
     public function backupDir(): string
     {
-        $dir = storage_path('app/private/backups');
+        $dir = (string) (config('ipos.backup_dir') ?: storage_path('app/private/backups'));
         File::ensureDirectoryExists($dir);
 
         return $dir;
@@ -115,8 +125,9 @@ class BackupService
         }
 
         preg_match_all('/^DELETE FROM "([A-Za-z0-9_]+)";$/m', $raw, $m);
-        $clear = $m[1];
-        $data = (new TableReader)->sql($raw, false);
+        // Backup lama bisa memuat tabel yang kini dikecualikan (mis. database_connections): lewati, jangan ditolak.
+        $clear = array_values(array_diff($m[1], self::SKIP));
+        $data = array_diff_key((new TableReader)->sql($raw, false), array_flip(self::SKIP));
         $allowed = $this->tables();
         foreach (array_unique(array_merge($clear, array_keys($data))) as $t) {
             if (! in_array($t, $allowed, true)) {
@@ -174,21 +185,79 @@ class BackupService
             $this->fail('Isi database tidak lengkap/rusak (tabel users/migrations tidak ada). Restore ditolak.');
         }
 
+        // File database utama menyimpan daftar profil Koneksi Database: simpan dulu, tulis kembali setelah ditimpa.
+        $profiles = $this->isMainDatabaseFile($target) ? $this->currentProfiles() : null;
+
         File::ensureDirectoryExists($this->backupDir());
         if (is_file($target)) {
-            File::copy($target, $this->backupDir().'/pre-restore-'.now()->format('Ymd-His').'.sqlite');
+            File::copy($target, $this->backupDir().'/pre-restore-'.self::stamp().'.sqlite');
         }
         DB::disconnect();
+        $profiles !== null && DB::disconnect(\App\Models\DatabaseConnection::mainConnection());
         if (! @copy($uploaded, $target)) {
             $this->fail('Gagal menimpa file database (sedang dipakai proses lain?). Database lama tidak berubah.');
         }
         DB::purge();
+        if ($profiles !== null) {
+            DB::purge(\App\Models\DatabaseConnection::mainConnection());
+            $this->writeProfiles($target, $profiles);
+        }
         Log::warning('Restore database (.sqlite) dijalankan');
+    }
+
+    /** Apakah $path adalah file SQLite database utama (tempat profil Koneksi Database disimpan)? */
+    private function isMainDatabaseFile(string $path): bool
+    {
+        $main = config('database.connections.'.\App\Models\DatabaseConnection::mainConnection());
+        if (($main['driver'] ?? null) !== 'sqlite') {
+            return false;
+        }
+        $a = realpath($path);
+        $b = realpath((string) ($main['database'] ?? ''));
+
+        return $a !== false && $a === $b;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function currentProfiles(): array
+    {
+        $conn = DB::connection(\App\Models\DatabaseConnection::mainConnection());
+        if (! $conn->getSchemaBuilder()->hasTable('database_connections')) {
+            return [];
+        }
+
+        return $conn->table('database_connections')->get()->map(fn ($r) => (array) $r)->all();
+    }
+
+    /** Tulis ulang daftar profil ke file SQLite hasil restore (langsung lewat PDO, satu transaksi). */
+    private function writeProfiles(string $file, array $profiles): void
+    {
+        $pdo = new \PDO('sqlite:'.$file);
+        $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        $exists = $pdo->query("SELECT name FROM sqlite_master WHERE type='table' AND name='database_connections'")->fetchColumn();
+        if (! $exists) {
+            return;
+        }
+        $cols = $pdo->query('PRAGMA table_info("database_connections")')->fetchAll(\PDO::FETCH_COLUMN, 1);
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec('DELETE FROM "database_connections"');
+            foreach ($profiles as $row) {
+                $row = array_intersect_key($row, array_flip($cols));
+                $names = implode(', ', array_map(fn ($c) => '"'.$c.'"', array_keys($row)));
+                $marks = implode(', ', array_fill(0, count($row), '?'));
+                $pdo->prepare("INSERT INTO \"database_connections\" ({$names}) VALUES ({$marks})")->execute(array_values($row));
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
     }
 
     private function preRestoreBackup(): void
     {
-        $file = $this->backupDir().'/pre-restore-'.now()->format('Ymd-His').'.sql';
+        $file = $this->backupDir().'/pre-restore-'.self::stamp().'.sql';
         $h = fopen($file, 'w');
         $this->writeSqlDump($h);
         fclose($h);

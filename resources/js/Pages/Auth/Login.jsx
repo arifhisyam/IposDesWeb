@@ -155,7 +155,7 @@ export default function Login({ activeConnection = {}, trialInfo = {} }) {
                                 </div>
 
                                 <div className="mt-4 flex items-center justify-between">
-                                    <span className="text-[11px] text-[#374151]">User : admin, Password : admin</span>
+                                    <span />
                                     <div className="flex items-center gap-2">
                                         <button
                                             type="submit"

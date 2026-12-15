@@ -27,7 +27,7 @@ class BackupController extends Controller
     public function download(Request $request)
     {
         $d = $request->validate(['format' => ['required', 'in:sql,sqlite']]);
-        $name = 'backup-'.preg_replace('/[^A-Za-z0-9_-]/', '', pathinfo((string) DB::connection()->getDatabaseName(), PATHINFO_FILENAME) ?: 'dbkasir').'-'.now()->format('d-m-Y-His');
+        $name = 'backup-'.preg_replace('/[^A-Za-z0-9_-]/', '', pathinfo((string) DB::connection()->getDatabaseName(), PATHINFO_FILENAME) ?: 'dbkasir').'-'.\App\Services\BackupService::stamp('d-m-Y-His');
 
         if ($d['format'] === 'sqlite') {
             $tmp = tempnam(sys_get_temp_dir(), 'bk');

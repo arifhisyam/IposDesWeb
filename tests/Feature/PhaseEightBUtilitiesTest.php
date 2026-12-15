@@ -257,6 +257,46 @@ class PhaseEightBUtilitiesTest extends TestCase
         $this->assertTrue(User::query()->where('username', 'admin')->exists());
     }
 
+    public function test_nama_file_backup_memakai_jam_wib(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-15 00:30:00', 'UTC'));
+        $res = $this->actingAs($this->admin)->get('/pengaturan/backup/unduh?format=sql')->assertOk();
+        $this->assertStringContainsString('15-12-2026-073000', (string) $res->headers->get('Content-Disposition'));
+    }
+
+    public function test_backup_sql_tidak_memuat_daftar_profil_koneksi(): void
+    {
+        DatabaseConnection::query()->create(['name' => 'tokocabang', 'display_name' => 'Toko Cabang', 'driver' => 'sqlite', 'database' => 'database/profiles/tokocabang.sqlite']);
+        $dump = $this->actingAs($this->admin)->get('/pengaturan/backup/unduh?format=sql')->streamedContent();
+        $this->assertStringNotContainsString('"database_connections"', $dump);
+        $this->assertStringNotContainsString('tokocabang', $dump);
+    }
+
+    public function test_restore_sql_lama_berisi_profil_koneksi_tidak_menghapus_profil(): void
+    {
+        DatabaseConnection::query()->create(['name' => 'tokocabang', 'display_name' => 'Toko Cabang', 'driver' => 'sqlite', 'database' => 'database/profiles/tokocabang.sqlite']);
+        $dump = $this->actingAs($this->admin)->get('/pengaturan/backup/unduh?format=sql')->streamedContent();
+        // Format backup lama: masih memuat seksi database_connections dengan isi berbeda.
+        $dump .= "-- TABLE database_connections\nDELETE FROM \"database_connections\";\n"
+            ."INSERT INTO \"database_connections\" (\"name\", \"display_name\", \"driver\", \"database\") VALUES ('palsu', 'Palsu', 'sqlite', 'x.sqlite');\n";
+
+        app(BackupService::class)->restoreSql($this->writeTemp($dump));
+
+        $this->assertTrue(DatabaseConnection::query()->where('name', 'tokocabang')->exists());
+        $this->assertFalse(DatabaseConnection::query()->where('name', 'palsu')->exists());
+    }
+
+    public function test_file_backup_otomatis_test_tidak_masuk_folder_backup_aplikasi(): void
+    {
+        $dir = app(BackupService::class)->backupDir();
+        $this->assertStringStartsWith(realpath(sys_get_temp_dir()), realpath($dir));
+        $this->assertNotSame(realpath(storage_path('app/private/backups')), realpath($dir));
+
+        $dump = $this->actingAs($this->admin)->get('/pengaturan/backup/unduh?format=sql')->streamedContent();
+        app(BackupService::class)->restoreSql($this->writeTemp($dump));
+        $this->assertNotEmpty(glob($dir.'/pre-restore-*'));
+    }
+
     public function test_restore_ditolak_tanpa_konfirmasi_atau_file_asing(): void
     {
         $dump = $this->actingAs($this->admin)->get('/pengaturan/backup/unduh?format=sql')->streamedContent();

@@ -58,7 +58,7 @@ export default function StokMinimum({ rows, filters, warehouses, can = {} }) {
     ];
 
     return (
-        <RibbonLayout title="Stok Minimum - i P o s 4.0" initialRibbon="persediaan" activeWorkspaceTab={TAB}
+        <RibbonLayout title="Stok Minimum - i P o s 4.0.9.0" initialRibbon="persediaan" activeWorkspaceTab={TAB}
             shortcutHints="[F5] : Cari, [CTRL+END] : Keluar">
             <Head title={TAB} />
             <div className="flex flex-1 flex-col overflow-hidden border border-[#b6c4d4] bg-[#f0f0f0] text-[12px]">

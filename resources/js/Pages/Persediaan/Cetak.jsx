@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Head } from '@inertiajs/react';
+import Letterhead from '@/Components/Desktop/Letterhead';
 
 const fmt = (n) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -16,6 +17,7 @@ export default function Cetak({ title, warehouseLabel, document: doc }) {
     return (
         <div className="mx-auto max-w-[900px] bg-white p-6 text-[12px] text-black">
             <Head title={`${title} ${doc.no_transaksi}`} />
+            <Letterhead />
             <h1 className="text-[18px] font-bold">{title}</h1>
             <div className="mt-3 grid grid-cols-2 gap-x-8 gap-y-1">
                 <div>No Transaksi : <b>{doc.no_transaksi}</b></div>

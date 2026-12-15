@@ -14,7 +14,7 @@ export default function HistoryHarga({ rows, filters, suppliers }) {
     const proses = () => router.get('/pembelian/history-harga', { ...f, proses: 1 }, { preserveState: true });
 
     return (
-        <RibbonLayout title="History Harga Beli - i P o s 4.0" initialRibbon="pembelian" activeWorkspaceTab="History Harga Beli">
+        <RibbonLayout title="History Harga Beli - i P o s 4.0.9.0" initialRibbon="pembelian" activeWorkspaceTab="History Harga Beli">
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f4f7fb] p-2">
                 <div className="flex flex-wrap items-start gap-6 pb-2">
                     <div className="space-y-1">

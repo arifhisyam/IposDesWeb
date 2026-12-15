@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { num, rp, tgl } from './Shared/money';
+import Letterhead from '@/Components/Desktop/Letterhead';
 
 /** Halaman cetak sederhana (A4). Dipanggil via window.open(.../cetak). */
 export default function Print({ title, doc }) {
@@ -7,6 +8,7 @@ export default function Print({ title, doc }) {
     const lines = doc.items || [];
     return (
         <div className="mx-auto max-w-[800px] bg-white p-6 text-[12px] text-black">
+            <Letterhead />
             <h1 className="text-center text-lg font-bold">{title}</h1>
             <div className="my-3 grid grid-cols-2 gap-2">
                 <div>No : {doc.no_transaksi}<br />Tanggal : {tgl(doc.tanggal)}</div>

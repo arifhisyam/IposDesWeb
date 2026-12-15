@@ -1,5 +1,6 @@
 import React from 'react';
 import { num, rp, tgl } from '../Pembelian/Shared/money';
+import Letterhead from '@/Components/Desktop/Letterhead';
 
 const cell = 'border border-gray-300 px-1.5 py-0.5';
 
@@ -17,6 +18,7 @@ export default function Print({ title, doc, jenis = null }) {
 
     return (
         <div className="mx-auto max-w-3xl bg-white p-6 text-[12px] text-black">
+            <Letterhead />
             <div className="mb-3 flex items-start justify-between border-b-2 border-black pb-2">
                 <div>
                     <div className="text-base font-bold">{title}</div>

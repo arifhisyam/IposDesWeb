@@ -114,7 +114,7 @@ export default function Perkiraan({ accounts, groups, can = {} }) {
     const tabs = [...groups, { key: 'ALL', label: 'Semua Akun' }];
 
     return (
-        <RibbonLayout title="Daftar Perkiraan - i P o s 4.0" initialRibbon="akuntansi" activeWorkspaceTab={TAB}
+        <RibbonLayout title="Daftar Perkiraan - i P o s 4.0.9.0" initialRibbon="akuntansi" activeWorkspaceTab={TAB}
             shortcutHints="[F9] : Baru, [F11] : Edit, [F12] : Hapus, [F5] : Kata Kunci, [CTRL+END] : Keluar">
             <Head title={TAB} />
             <div className="flex flex-1 flex-col overflow-hidden border border-[#b6c4d4] bg-[#f0f0f0] text-[12px]">

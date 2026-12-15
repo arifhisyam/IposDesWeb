@@ -42,7 +42,7 @@ export default function StatusBg({ rows, filters, suppliers }) {
     const err = Object.values(errors || {})[0];
 
     return (
-        <RibbonLayout title="Status Pembayaran BG/Cek Hutang - i P o s 4.0" initialRibbon="pembelian" activeWorkspaceTab="Status Pembayaran BG/Cek Hutang"
+        <RibbonLayout title="Status Pembayaran BG/Cek Hutang - i P o s 4.0.9.0" initialRibbon="pembelian" activeWorkspaceTab="Status Pembayaran BG/Cek Hutang"
             shortcutHints="[F11] : Simpan, [F12] : Batal, [CTRL+END] : Keluar">
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f4f7fb] p-2 text-[12px] print:bg-white"
                 onKeyDown={(e) => { if (e.key === 'F11') { e.preventDefault(); simpan(); } if (e.key === 'F12') { e.preventDefault(); setChanges({}); } }}>

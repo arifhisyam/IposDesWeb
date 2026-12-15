@@ -54,7 +54,7 @@ function Control({ field, value, onChange, options }) {
             return (
                 <label className="flex items-center gap-1.5">
                     <input type="checkbox" checked={!!value} onChange={(e) => onChange(e.target.checked)} />
-                    {field.text && <span>{field.text}</span>}
+                    {(field.text || field.label) && <span>{field.text || field.label}</span>}
                 </label>
             );
         case 'checks':
@@ -103,7 +103,7 @@ export default function Halaman({ report, filters, variant, options, result, can
     const csv = () => { window.location.href = `/laporan/${report.key}/csv?${buildQuery(f, v)}`; };
 
     return (
-        <RibbonLayout title={`${report.title} - i P o s 4.0`} initialRibbon="laporan" activeWorkspaceTab={report.title}
+        <RibbonLayout title={`${report.title} - i P o s 4.0.9.0`} initialRibbon="laporan" activeWorkspaceTab={report.title}
             shortcutHints="[Enter] : Tampilkan, [CTRL+END] : Keluar">
             <Head title={report.title} />
             <div className="flex flex-1 flex-col gap-2 overflow-auto border border-[#b6c4d4] bg-[#e9edf2] p-3 text-[12px]">

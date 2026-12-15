@@ -116,7 +116,7 @@ export default function BarcodePage({ items = [], templates = [] }) {
 
     return (
         <RibbonLayout
-            title="Barcode - i P o s 4.0"
+            title="Barcode - i P o s 4.0.9.0"
             activeWorkspaceTab="Barcode"
             initialRibbon="master"
             shortcutHints="[F11] : Preview + Cetak, [CTRL+END] : Keluar"

@@ -471,7 +471,7 @@ export function closeWorkspaceTab(label) {
  * Base desktop MDI-like layout matching Tampilan Awal Setelah Login/Menu Utama Setelah Login.png.
  */
 export default function RibbonLayout({
-    title = 'Menu Utama - i P o s 4.0',
+    title = null,
     user = null,
     location = null,
     host = null,
@@ -495,6 +495,8 @@ export default function RibbonLayout({
     const resolvedHost = host ?? activeConn.host ?? '127.0.0.1';
     const resolvedDatabase = database ?? activeConn.database ?? 'dbkasir';
 
+    // Judul jendela seragam: '<nama layar> - i P o s 4.0.9.0'; tanpa title eksplisit pakai nama tab kerja aktif.
+    const windowTitle = `${(title || '').split(' - i P o s')[0].trim() || activeWorkspaceTab} - i P o s 4.0.9.0`;
     const [activeRibbon, setActiveRibbon] = useState(initialRibbon);
     const [collapsed, setCollapsed] = useState(false);
     const [openMenu, setOpenMenu] = useState(null);
@@ -672,7 +674,7 @@ export default function RibbonLayout({
                     </nav>
 
                     <div className="pointer-events-none ml-auto hidden pr-4 text-[11px] text-[#475569] lg:block">
-                        {title} , User : {resolvedUser} , Lokasi : {resolvedLocation} , Host : {resolvedHost} , Database : {resolvedDatabase}
+                        {windowTitle} , User : {resolvedUser} , Lokasi : {resolvedLocation} , Host : {resolvedHost} , Database : {resolvedDatabase}
                     </div>
 
                     <div className="ml-auto flex items-center gap-1 lg:ml-0">

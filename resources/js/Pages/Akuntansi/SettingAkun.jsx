@@ -29,7 +29,7 @@ export default function SettingAkun({ groups, accounts, can = {} }) {
     });
 
     return (
-        <RibbonLayout title="Setting Perkiraan - i P o s 4.0" initialRibbon="akuntansi" activeWorkspaceTab={TAB}
+        <RibbonLayout title="Setting Perkiraan - i P o s 4.0.9.0" initialRibbon="akuntansi" activeWorkspaceTab={TAB}
             shortcutHints="[F11] : Simpan, [Esc] : Batal, [CTRL+END] : Keluar">
             <Head title={TAB} />
             <div className="flex flex-1 flex-col overflow-hidden border border-[#b6c4d4] bg-[#f0f0f0] text-[12px]"

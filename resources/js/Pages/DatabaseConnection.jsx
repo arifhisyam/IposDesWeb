@@ -169,7 +169,7 @@ export default function DatabaseConnection({
                         <img src={BITMAPS.appIcon} alt="iPos 4" className="h-4 w-4 object-contain" />
                     </div>
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[12px] text-[#334155]">
-                        Koneksi Database - i P o s 4.0
+                        Koneksi Database - i P o s 4.0.9.0
                     </div>
                 </div>
                 <div className="flex items-end border-t border-[#d5e1ee] bg-[#edf3f9] px-1 pt-1">

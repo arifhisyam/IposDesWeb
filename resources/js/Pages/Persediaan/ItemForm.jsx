@@ -55,7 +55,7 @@ function FooterBtn({ icon, label, onClick, disabled, width = 104, btnRef, title 
 }
 
 function Form({ tipe, title, warehouseLabel, base, document: doc, nextNumber, warehouses, brands, accounts, defaultAccount, defaultWarehouseId, currentUser, can }) {
-    const { errors = {} } = usePage().props;
+    const { errors = {}, flash = {} } = usePage().props;
     const firstError = Object.values(errors)[0];
     const isNew = !doc;
     const isTransfer = tipe === 'TRANSFER';
@@ -276,7 +276,7 @@ function Form({ tipe, title, warehouseLabel, base, document: doc, nextNumber, wa
                         {isSaldoAwal && (
                             <div className="text-[11px] text-[#475569]">Isi stok awal &amp; HPP awal per item per gudang. Harga = HPP per satuan; jurnal lawan: Ekuitas Saldo Awal.</div>
                         )}
-                        {firstError && <div className="text-[12px] font-semibold text-[#b91c1c]">{String(firstError)}</div>}
+                        {(firstError || flash.success) && <div className={`text-[12px] font-semibold ${firstError ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>{String(firstError || flash.success)}</div>}
                     </div>
                     <div className="ml-auto space-y-[7px] pr-1">
                         <div className="flex items-center justify-end gap-2"><label>Jam :</label><input readOnly value={clockText} className={roBox} /></div>

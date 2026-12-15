@@ -162,7 +162,7 @@ export default function DiskonPeriode({ discounts = [], items = [] }) {
 
     return (
         <RibbonLayout
-            title="Daftar Disk./Potongan - i P o s 4.0"
+            title="Daftar Disk./Potongan - i P o s 4.0.9.0"
             activeWorkspaceTab="Daftar Disk./Potongan"
             initialRibbon="master"
             shortcutHints="[F11] : Simpan, [F12] : Batal, [CTRL+END] : Keluar"

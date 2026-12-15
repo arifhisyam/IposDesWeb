@@ -82,7 +82,7 @@ export default function KartuStok({
 
     return (
         <RibbonLayout
-            title="Kartu Stok - i P o s 4.0"
+            title="Kartu Stok - i P o s 4.0.9.0"
             activeWorkspaceTab="Kartu Stok"
             initialRibbon="master"
             shortcutHints="[F11] : Proses, [CTRL+END] : Keluar"

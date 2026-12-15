@@ -41,7 +41,7 @@ class PosController extends Controller
         return Inertia::render('Penjualan/Kasir/Terminal', [
             'nextNo' => $this->nextNo('KSR', $r),
             'kasir' => $r->user()?->username,
-            'toko' => config('app.name'),
+            'toko' => \App\Models\CompanyProfile::current()->letterhead()['nama'],
         ] + $this->lookups());
     }
 
@@ -201,7 +201,7 @@ class PosController extends Controller
     {
         return Inertia::render('Penjualan/Kasir/CustomerDisplay', [
             'terminal' => $this->terminalId($r),
-            'toko' => config('app.name'),
+            'toko' => \App\Models\CompanyProfile::current()->letterhead()['nama'],
         ]);
     }
 

@@ -42,7 +42,7 @@ export default function ListShell({
 
 
     return (
-        <RibbonLayout title={`${title} - i P o s 4.0`} initialRibbon={ribbon} activeWorkspaceTab={tab}
+        <RibbonLayout title={`${title} - i P o s 4.0.9.0`} initialRibbon={ribbon} activeWorkspaceTab={tab}
             shortcutHints="[F9] : Baru, [F11] : Edit, [F12] : Hapus, [F5] : Kata Kunci, [CTRL+END] : Keluar">
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f4f7fb] p-2">
                 <div className="space-y-1.5 pb-2">

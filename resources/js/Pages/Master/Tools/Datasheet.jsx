@@ -93,7 +93,7 @@ export default function Datasheet({ items = [], brands = [], filters = {} }) {
 
     return (
         <RibbonLayout
-            title="Datasheet Harga Jual Item - i P o s 4.0"
+            title="Datasheet Harga Jual Item - i P o s 4.0.9.0"
             activeWorkspaceTab="Datasheet Harga Jual Item"
             initialRibbon="master"
             shortcutHints="[F11] : Simpan, [F12] : Batal, [CTRL+END] : Keluar"

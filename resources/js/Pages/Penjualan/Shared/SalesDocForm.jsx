@@ -166,6 +166,25 @@ export default function SalesDocForm({ mode, title, basePath, doc, nextNo, custo
         setPop({ idx: i, results: await res.json() });
     };
 
+    // Enter di Kode Item: pilih item (kode/barcode persis, atau satu-satunya hasil), jangan submit form.
+    const enterItem = async (e, i) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const q = (lines[i].kode || '').trim();
+        if (!q || lines[i].ref_id) return;
+        const qs = new URLSearchParams({ q, warehouse_id: h.warehouse_id, ...(h.customer_id ? { customer_id: h.customer_id } : {}) });
+        const res = await fetch(`/penjualan/lookup/item?${qs}`, { headers: { Accept: 'application/json' } });
+        if (!res.ok) return;
+        const results = await res.json();
+        const lc = q.toLowerCase();
+        const exact = results.find((x) => String(x.kode || '').toLowerCase() === lc || String(x.barcode || '').toLowerCase() === lc);
+        if (exact || results.length === 1) {
+            choose(i, exact || results[0]);
+        } else {
+            setPop({ idx: i, results });
+        }
+    };
+
     const choose = (i, it) => {
         setL(i, {
             item_id: it.id,
@@ -415,7 +434,7 @@ export default function SalesDocForm({ mode, title, basePath, doc, nextNo, custo
                                 {lines.map((l, i) => (
                                     <tr key={l.key} onClick={() => setActive(i)} className={active === i ? 'bg-[#eaf3fd]' : 'hover:bg-[#f6f9fd]'}>
                                         <td className="border border-[#e2e7ed] px-2 text-center text-[#64748b]">{i + 1}</td>
-                                        <td className="w-36 border border-[#e2e7ed] p-0.5"><input value={l.kode} readOnly={Boolean(l.ref_id)} onChange={(e) => searchItem(i, e.target.value)} placeholder="Cari kode/nama/barcode" className="w-full px-1 py-0.5 focus:bg-[#fffde7] focus:outline-none" /></td>
+                                        <td className="w-36 border border-[#e2e7ed] p-0.5"><input value={l.kode} readOnly={Boolean(l.ref_id)} onChange={(e) => searchItem(i, e.target.value)} onKeyDown={(e) => enterItem(e, i)} placeholder="Cari kode/nama/barcode" className="w-full px-1 py-0.5 focus:bg-[#fffde7] focus:outline-none" /></td>
                                         <td className="border border-[#e2e7ed] px-2">
                                             {l.nama}
                                             {l.tipe === 'rakitan' && <span className="ml-1 rounded bg-[#ede9fe] px-1 text-[10px] text-[#6d28d9]">Rakitan</span>}

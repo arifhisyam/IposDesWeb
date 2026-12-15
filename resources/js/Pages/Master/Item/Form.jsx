@@ -1640,7 +1640,7 @@ export default function ItemForm(props) {
 
     return (
         <RibbonLayout
-            title={`${isEdit ? 'Edit Item' : 'Data Item Baru'} - i P o s 4.0`}
+            title={`${isEdit ? 'Edit Item' : 'Data Item Baru'} - i P o s 4.0.9.0`}
             activeWorkspaceTab={isEdit ? `Edit: ${props.item.kode}` : 'Data Item Baru'}
             initialRibbon="master"
             shortcutHints="[F11] : Simpan, [F12] : Batal, [CTRL+END] : Keluar"

@@ -169,7 +169,7 @@ export default function ItemIndex({ items = [], warehouses = [], filters = {} })
 
     return (
         <RibbonLayout
-            title="Daftar Item - i P o s 4.0"
+            title="Daftar Item - i P o s 4.0.9.0"
             activeWorkspaceTab="Daftar Item"
             initialRibbon="master"
             shortcutHints="[F9] : Baru, [F11] : Edit, [F12] : Hapus, [CTRL+END] : Keluar"

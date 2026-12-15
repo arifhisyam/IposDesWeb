@@ -39,7 +39,7 @@ trait Concerns
     protected function lookups(): array
     {
         return [
-            'suppliers' => Supplier::orderBy('nama')->get(['id', 'kode', 'nama']),
+            'suppliers' => Supplier::orderBy('nama')->get(['id', 'kode', 'nama', 'jatuh_tempo_hari']),
             'warehouses' => Warehouse::orderBy('kode')->get(['id', 'kode', \Illuminate\Support\Facades\DB::raw('COALESCE(fungsi, kode) as nama')]),
             'banks' => Bank::orderBy('kode')->get(['id', 'kode', 'nama_bank as nama']),
             'eMoneys' => EMoney::orderBy('kode')->get(['id', 'kode as nama', 'keterangan']),

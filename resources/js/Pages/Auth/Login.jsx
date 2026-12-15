@@ -36,7 +36,7 @@ export default function Login({ activeConnection = {}, trialInfo = {} }) {
                         <img src={BITMAPS.appIcon} alt="iPos 4" className="h-4 w-4 object-contain" />
                     </div>
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[12px] tracking-wide text-[#334155]">
-                        Menu Utama - i P o s 4.0
+                        Menu Utama - i P o s 4.0.9.0
                     </div>
                     <div className="ml-auto flex items-center gap-2 pr-1">
                         <Link

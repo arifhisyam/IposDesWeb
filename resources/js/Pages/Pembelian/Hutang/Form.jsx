@@ -38,7 +38,7 @@ export default function Form({ doc, nextNo, kantor, suppliers, banks, eMoneys })
     const err = Object.values(errors || {})[0];
 
     return (
-        <RibbonLayout title="Pembayaran Hutang - i P o s 4.0" initialRibbon="pembelian" activeWorkspaceTab="Pembayaran Hutang">
+        <RibbonLayout title="Pembayaran Hutang - i P o s 4.0.9.0" initialRibbon="pembelian" activeWorkspaceTab="Pembayaran Hutang">
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f4f7fb] p-2">
                 <div className="grid grid-cols-2 gap-6 pb-2">
                     <div className="space-y-1">

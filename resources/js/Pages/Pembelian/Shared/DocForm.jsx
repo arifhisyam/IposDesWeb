@@ -33,6 +33,12 @@ const SmallBtn = ({ label, onClick, disabled }) => (
     <button type="button" onClick={onClick} disabled={disabled} className="win-btn h-[24px] rounded-[2px] px-2 text-[12px] disabled:opacity-40">{label}</button>
 );
 
+/** Jatuh tempo (hari) milik supplier; bila supplier belum mengisi (0), pakai nilai fallback. */
+const supplierTempo = (suppliers, id, fallback) => {
+    const t = Number(suppliers?.find((x) => String(x.id) === String(id))?.jatuh_tempo_hari || 0);
+    return t > 0 ? t : fallback;
+};
+
 export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, suppliers, warehouses, banks = [], eMoneys = [], fromPo = null }) {
     const cfg = CFG[mode];
     const { errors, flash, auth } = usePage().props;
@@ -42,7 +48,7 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
         supplier_id: d.supplier_id || '', warehouse_id: d.warehouse_id || warehouses[0]?.id || '', keterangan: d.keterangan || '',
         purchase_order_id: d.purchase_order_id || '', purchase_id: d.purchase_id || '',
         potongan: d.potongan || 0, pajak_persen: d.pajak_persen || 0, biaya_lain: d.biaya_lain || 0,
-        tempo_hari: d.tempo_hari ?? 10, cara_bayar: d.cara_bayar || 'TUNAI', bayar: d.id ? d.bayar : '',
+        tempo_hari: d.tempo_hari ?? supplierTempo(suppliers, d.supplier_id, 10), cara_bayar: d.cara_bayar || 'TUNAI', bayar: d.id ? d.bayar : '',
         bank_id: '', e_money_id: '', no_bg: '', tgl_jatuh_tempo_bg: '',
         dp: Number(d.dp || 0), dp_cara_bayar: d.dp_cara_bayar || 'TUNAI', dp_bank_id: d.dp_bank_id || '', dp_e_money_id: d.dp_e_money_id || '',
         cara_pengembalian: d.cara_pengembalian || 'HUTANG', retur_bank_id: d.bank_id || '',
@@ -61,6 +67,8 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
     const [busy, setBusy] = useState(false);
     const [dlg, setDlg] = useState(null);     // {type: 'serial'|'detail'|'harga', ...}
     const setF = (k, v) => setH((p) => ({ ...p, [k]: v }));
+    // Pilih supplier => jatuh tempo mengikuti setting supplier (bila diisi).
+    const setSupplier = (id) => setH((p) => ({ ...p, supplier_id: id, tempo_hari: supplierTempo(suppliers, id, p.tempo_hari) }));
     const setL = (i, patch) => setLines((p) => p.map((l, x) => (x === i ? { ...l, ...patch } : l)));
 
     const lookupItem = async (kode, id) => (await (await fetch(`/pembelian/lookup/item?q=${encodeURIComponent(kode)}`)).json()).find((x) => x.id === id);
@@ -88,7 +96,7 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
         const res = await (await fetch(url)).json();
         const src = res.po || res.purchase;
         if (mode === 'beli') setDpSisa(Number(src.dp_sisa || 0));
-        setH((p) => ({ ...p, supplier_id: src.supplier_id, warehouse_id: src.warehouse_id,
+        setH((p) => ({ ...p, supplier_id: src.supplier_id, tempo_hari: supplierTempo(suppliers, src.supplier_id, p.tempo_hari), warehouse_id: src.warehouse_id,
             ...(mode === 'beli' ? { purchase_order_id: id, potongan: src.potongan, pajak_persen: src.pajak_persen, biaya_lain: src.biaya_lain } : { purchase_id: id }) }));
         const ls = await Promise.all(res.lines.map(async (l) => {
             const m = await lookupItem(l.kode, l.item_id);
@@ -199,7 +207,7 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
     };
 
     return (
-        <RibbonLayout title={`${cfg.title} - i P o s 4.0`} initialRibbon="pembelian" activeWorkspaceTab={cfg.tab}
+        <RibbonLayout title={`${cfg.title} - i P o s 4.0.9.0`} initialRibbon="pembelian" activeWorkspaceTab={cfg.tab}
             shortcutHints="[CTRL+UP/DOWN] : Pilih Item, [DEL] : Hapus Detail, [F11] : Simpan">
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f4f7fb] p-2 text-[12px]" onKeyDown={onKey}>
                 {/* Header */}
@@ -208,7 +216,7 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
                         <label className="flex items-center gap-2"><span className="w-24 text-right">No Transaksi :</span><input readOnly value={nextNo} className={`${inp} w-44 bg-[#eef2f6]`} /></label>
                         <label className="flex items-center gap-2"><span className="w-24 text-right">Tanggal :</span><input type="date" value={h.tanggal} onChange={(e) => setF('tanggal', e.target.value)} className={`${inp} w-44`} /></label>
                         <label className="flex items-center gap-2"><span className="w-24 text-right">Supplier :</span>
-                            <select value={h.supplier_id} onChange={(e) => setF('supplier_id', e.target.value)} className={`${inp} w-64`}>
+                            <select value={h.supplier_id} onChange={(e) => setSupplier(e.target.value)} className={`${inp} w-64`}>
                                 <option value="">- pilih -</option>{suppliers.map((s) => <option key={s.id} value={s.id}>{s.kode} - {s.nama}</option>)}
                             </select></label>
                     </div>

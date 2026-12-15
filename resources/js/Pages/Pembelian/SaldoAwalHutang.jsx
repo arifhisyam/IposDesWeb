@@ -38,7 +38,7 @@ export default function SaldoAwalHutang({ rows, filters = {}, nextNo, suppliers 
     const err = Object.values(errors || {})[0];
 
     return (
-        <RibbonLayout title="Saldo Awal Hutang - i P o s 4.0" initialRibbon="pembelian" activeWorkspaceTab="Saldo Awal Hutang"
+        <RibbonLayout title="Saldo Awal Hutang - i P o s 4.0.9.0" initialRibbon="pembelian" activeWorkspaceTab="Saldo Awal Hutang"
             shortcutHints="[F11] : Simpan, [F12] : Hapus, [CTRL+END] : Keluar">
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f4f7fb] p-2 text-[12px]"
                 onKeyDown={(e) => { if (e.key === 'F11') { e.preventDefault(); save(); } if (e.key === 'F12') { e.preventDefault(); del(); } }}>

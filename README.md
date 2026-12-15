@@ -1,58 +1,77 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# IposWeb 4.0
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Versi web dari aplikasi POS & akuntansi **iPos**. Tampilan mengikuti iPos desktop (ribbon, tab kerja, form ala Windows), dengan fitur master data, pembelian, penjualan, persediaan, akuntansi, laporan, dan administrasi.
 
-## About Laravel
+## Teknologi
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- **Backend:** Laravel 13 (PHP ^8.3)
+- **Frontend:** Inertia.js + React 19 (JSX) + Tailwind CSS 4, di-build dengan Vite
+- **Database:** SQLite (default); SQL lain lewat halaman *Koneksi Database*
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Fitur Utama
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Modul | Isi |
+|-------|-----|
+| Master Data | Item, supplier, pelanggan, sales, grup pelanggan, point, wilayah, satuan, jenis, merek, gudang, bank, e-money |
+| Pembelian | Pesanan, pembelian, retur, history harga, pembayaran hutang, status BG/Cek |
+| Penjualan | Pesanan, penjualan, kasir, retur, pembayaran piutang, point, CSV faktur pajak |
+| Persediaan | Item masuk/keluar, transfer, stok opname, saldo awal, stok minimum, mutasi |
+| Akuntansi | Daftar perkiraan, jurnal, kas masuk/keluar/transfer, saldo awal, setting perkiraan |
+| Proses Data | Proses bulanan (kunci periode) dan tahunan (tutup buku) |
+| Laporan | Laporan operasional, hutang/piutang, persediaan, kas, jurnal, buku besar, neraca, laba rugi, dan grafik analisa. Preview, cetak, dan export |
+| Pengaturan | Kelompok akses user (hak akses granular), user, data perusahaan, pengaturan umum, penomoran transaksi, printer, customer display, tema, import/export Excel, import dari iPos 3.x, backup/restore database |
 
-## Learning Laravel
+## Instalasi
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Prasyarat: PHP 8.3+, Composer, Node.js, dan npm.
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer install
+npm install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+npm run build
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Jalankan aplikasi:
 
-## Contributing
+```bash
+php artisan serve
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Lalu buka `http://localhost:8000`. Untuk pengembangan frontend dengan hot reload, jalankan `npm run dev` di terminal lain.
 
-## Code of Conduct
+### Akun awal
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Seeder membuat akun contoh untuk pengembangan: `admin` / `admin` dan `kasir` / `kasir`. **Ganti password ini sebelum dipakai di lingkungan nyata.**
 
-## Security Vulnerabilities
+## Pengujian
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```bash
+php artisan test
+```
 
-## License
+Sebelum dianggap selesai, `npm run build` dan seluruh `php artisan test` harus lulus.
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Struktur Singkat
+
+```
+app/                  Controller, Service (logika bisnis), Model, Form Request
+database/             Migration dan seeder
+resources/js/
+  Components/Desktop/ RibbonLayout, ActionToolbar, tabel, dialog
+  Pages/              Halaman Inertia per modul
+routes/web.php        Semua route aplikasi
+tests/                Feature test per fase
+```
+
+## Aturan Pengembangan
+
+Panduan kerja, aturan akuntansi (double entry, penguncian periode, dll.), dan definisi selesai tiap fase ada di [CLAUDE.md](CLAUDE.md).
+
+## Catatan
+
+- Hak akses dijaga oleh middleware Laravel; menyembunyikan menu di ribbon hanya untuk kenyamanan tampilan.
+- Operasi berbahaya (restore, hapus database, buka kunci periode, proses tahunan) dibatasi permission dan meminta konfirmasi.
+- Backup rutin sebelum Restore atau Proses Tahunan sangat disarankan.

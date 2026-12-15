@@ -17,6 +17,7 @@ use App\Http\Controllers\Master\RelationMasterController;
 use App\Http\Controllers\Master\SupportingMasterController;
 use App\Http\Controllers\Pengaturan\AccessGroupController;
 use App\Http\Controllers\Pengaturan\CompanyController;
+use App\Http\Controllers\Pengaturan\DataPurgeController;
 use App\Http\Controllers\Pengaturan\BackupController;
 use App\Http\Controllers\Pengaturan\ExportController;
 use App\Http\Controllers\Pengaturan\GeneralSettingController;
@@ -506,5 +507,10 @@ Route::middleware(['db.selected', 'auth', 'active'])->group(function () {
         Route::get('/backup/unduh', [BackupController::class, 'download'])->middleware('permission:pengaturan.backup,view')->name('backup.download');
         Route::get('/restore', [BackupController::class, 'restorePage'])->middleware('permission:pengaturan.restore,view')->name('restore.index');
         Route::post('/restore', [BackupController::class, 'restore'])->middleware('permission:pengaturan.restore,edit')->name('restore.run');
+
+        // Kosongkan Data Transaksi (backup wajib sebelum menghapus)
+        Route::get('/kosongkan-data', [DataPurgeController::class, 'index'])->middleware('permission:pengaturan.kosongkan,view')->name('kosongkan.index');
+        Route::post('/kosongkan-data', [DataPurgeController::class, 'run'])->middleware('permission:pengaturan.kosongkan,delete')->name('kosongkan.run');
+        Route::get('/kosongkan-data/unduh', [DataPurgeController::class, 'download'])->middleware('permission:pengaturan.kosongkan,view')->name('kosongkan.download');
     });
 });

@@ -401,7 +401,7 @@ const DEFAULT_RIBBON_TABS = [
                 items: [
                     { key: 'backup', label: 'Backup Database', icon: BITMAPS.databaseSmall, large: true, perm: 'pengaturan.backup' },
                     { key: 'restore', label: 'Restore Database', icon: BITMAPS.databaseNew, large: true, perm: 'pengaturan.restore' },
-                    { key: 'kosongkan-data', label: 'Kosongkan Data', icon: BITMAPS.databaseSmall, perm: 'pengaturan.restore' },
+                    { key: 'kosongkan-data', label: 'Kosongkan Data', icon: BITMAPS.databaseSmall, perm: 'pengaturan.kosongkan', url: '/pengaturan/kosongkan-data' },
                     { key: 'kosongkan-data-pindah-saldo', label: 'Kosongkan Data Pindah Saldo', icon: BITMAPS.databaseSmall, perm: 'pengaturan.restore' },
                     { key: 'database', label: 'Pengaturan DB', icon: BITMAPS.databaseSearch },
                 ],

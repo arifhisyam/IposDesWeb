@@ -101,7 +101,7 @@ export const METODE = [
 export const metodeLabel = (m) => METODE.find((x) => x.value === m)?.label || m;
 
 /** Hitung sisa/kembalian split payment: non-tunai tidak boleh melebihi tagihan, tunai menutup sisa. */
-export function calcPayments(rows, total) {
+export function calcPayments(rows, total, kredit = 0) {
     let cash = 0;
     let nonCash = 0;
     rows.forEach((r) => {
@@ -112,9 +112,10 @@ export function calcPayments(rows, total) {
     });
     cash = round2(cash);
     nonCash = round2(nonCash);
-    const cashNeeded = Math.max(0, round2(total - nonCash));
-    const over = nonCash > total + 0.005;
+    kredit = Math.max(0, round2(kredit));
+    const cashNeeded = Math.max(0, round2(total - nonCash - kredit));
+    const over = nonCash + kredit > total + 0.005;
     const kurang = over ? 0 : Math.max(0, round2(cashNeeded - cash));
     const kembalian = over ? 0 : Math.max(0, round2(cash - cashNeeded));
-    return { cash, nonCash, dibayar: round2(cash + nonCash), kurang, kembalian, over, cashNeeded, valid: !over && kurang <= 0.005 };
+    return { cash, nonCash, kredit, dibayar: round2(cash + nonCash + kredit), kurang, kembalian, over, cashNeeded, valid: !over && kurang <= 0.005 };
 }

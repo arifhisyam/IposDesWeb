@@ -25,6 +25,7 @@ class UserController extends Controller
             'users' => User::query()->with('userGroup:id,name')->orderBy('username')->get()->map(fn (User $x) => [
                 'id' => $x->id, 'username' => $x->username, 'name' => $x->name, 'location_code' => $x->location_code,
                 'user_group_id' => $x->user_group_id, 'group' => $x->userGroup?->name, 'is_active' => $x->is_active,
+                'login_gudang_mode' => $x->login_gudang_mode ?: 'TERBATAS', 'login_shift' => (bool) $x->login_shift,
                 'last_login_at' => $x->last_login_at?->format('d/m/Y H:i'),
             ]),
             'groups' => UserGroup::query()->orderBy('name')->get(['id', 'name']),

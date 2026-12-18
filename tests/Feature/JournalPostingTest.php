@@ -190,6 +190,24 @@ class JournalPostingTest extends TestCase
         $this->assertFalse(Journal::where('source_type', JournalPostingService::SRC_PURCHASE_RETURN)->exists());
     }
 
+    public function test_purchase_return_with_potongan_pajak_dan_biaya_lain_seimbang(): void
+    {
+        $p = $this->buy();
+        $ret = $this->svc->createReturn(['tanggal' => '2026-12-12', 'supplier_id' => $this->supplier->id, 'warehouse_id' => $this->wh->id,
+            'purchase_id' => $p->id, 'potongan' => 2600, 'pajak_persen' => 10, 'biaya_lain' => 1000,
+            'lines' => [['item_id' => $this->item->id, 'unit_id' => $this->dus->id, 'qty' => 1, 'harga' => 120000, 'diskon' => '10+5']]]);
+        // sub 102.600 - potongan 2.600 = 100.000; pajak 10.000; biaya 1.000 => 111.000
+        $this->assertEquals(111000, (float) $ret->total);
+        $l = $this->lines(JournalPostingService::SRC_PURCHASE_RETURN, $ret->id);
+        $this->assertEquals(-100000, $l['1-1301']);
+        $this->assertEquals(-10000, $l['1-1501']);
+        $this->assertEquals(-1000, $l['6-1101']);
+        $this->assertLedgerBalanced();
+
+        $this->svc->deleteReturn($ret);
+        $this->assertFalse(Journal::where('source_type', JournalPostingService::SRC_PURCHASE_RETURN)->exists());
+    }
+
     public function test_update_and_delete_purchase_keep_journals_in_sync(): void
     {
         $p = $this->buy(['cara_bayar' => 'TUNAI']);

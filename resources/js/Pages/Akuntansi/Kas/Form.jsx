@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import RibbonLayout, { closeWorkspaceTab } from '@/Components/Desktop/RibbonLayout';
+import RibbonLayout, { closeWorkspaceTab, useUnsavedGuard } from '@/Components/Desktop/RibbonLayout';
 import ActionToolbar from '@/Components/Desktop/ActionToolbar';
 import DesktopConfirm from '@/Components/Desktop/DesktopConfirm';
 import { fmt, parseNum } from '@/Components/Desktop/InvDetailGrid';
@@ -10,9 +10,9 @@ const th = 'border-b border-r border-[#cbd5e1] px-2 py-[3px] text-center font-no
 const td = 'border-b border-r border-[#e4e9ef] px-1 h-[24px]';
 
 const LABEL = {
-    MASUK: { akun: 'Masuk ke Akun', lawan: 'Dari Akun (Kredit)' },
-    KELUAR: { akun: 'Keluar dari Akun', lawan: 'Ke Akun (Debit)' },
-    TRANSFER: { akun: 'Trf dari Akun', tujuan: 'Trf ke Akun' },
+    MASUK: { akun: 'Masuk ke Akun', lawan: 'Kode Akun', judul: 'Dari Dana :' },
+    KELUAR: { akun: 'Keluar dari Akun', lawan: 'Kode Akun', judul: 'Untuk Dana :' },
+    TRANSFER: { akun: 'Dari Akun', tujuan: 'Transfer Ke' },
 };
 
 const blank = () => ({ key: Math.random().toString(36).slice(2), account_kode: '', keterangan: '', jumlah: '', jumlahText: '' });
@@ -60,6 +60,9 @@ function Form({ jenis, title, listTitle, base, transaction: doc, nextNumber, cas
         if (isNew) router.post(base, payload, opts);
         else router.put(`${base}/${doc.id}`, payload, opts);
     };
+
+    const baseline = useMemo(() => JSON.stringify([h, lines]), []);
+    useUnsavedGuard(title, JSON.stringify([h, lines]) !== baseline && !busy, save);
 
     useEffect(() => {
         const onKey = (e) => {
@@ -115,12 +118,13 @@ function Form({ jenis, title, listTitle, base, transaction: doc, nextNumber, cas
                     </div>
                 </div>
 
+                {!isTransfer && <div className="px-1 pt-1 text-[13px] font-bold">{labels.judul}</div>}
                 {!isTransfer && (
                     <div className="mx-px flex-1 overflow-auto border border-[#9fb3c8] bg-white">
                         <table className="w-full border-collapse text-[12px]">
                             <thead className="sticky top-0 z-10">
                                 <tr className="win-table-header">
-                                    {['No', labels.lawan, 'Keterangan', 'Jumlah', ''].map((c) => <th key={c} className={th}>{c}</th>)}
+                                    {['No', labels.lawan, 'Keterangan', 'Total', ''].map((c) => <th key={c} className={th}>{c}</th>)}
                                 </tr>
                             </thead>
                             <tbody>

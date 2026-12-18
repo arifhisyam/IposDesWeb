@@ -228,6 +228,30 @@ class PhaseFiveBPosCashierTest extends TestCase
         $this->assertDatabaseCount('sale_payments', 0);
     }
 
+    public function test_kasir_kredit_sebagian_menjadi_piutang_dan_ditolak_untuk_umum(): void
+    {
+        // total 184.950 -> tunai 100.000 + kredit 84.950 (piutang member)
+        $this->actingAs($this->kasir)->post('/penjualan/kasir', $this->payload([
+            'payments' => [['metode' => 'TUNAI', 'jumlah' => 100000]],
+            'kredit' => 84950,
+        ]))->assertSessionHasNoErrors();
+
+        $sale = Sale::where('channel', 'KASIR')->firstOrFail();
+        $this->assertEquals(84950, (float) $sale->sisa_piutang);
+        $this->assertSame('Piutang', $sale->status_bayar);
+        $this->assertEquals(84950, $this->saldo('1-1601'));
+        $this->assertJournalsBalanced();
+
+        // kredit tanpa tunai cukup tetap ditolak, dan pelanggan UMUM tidak boleh kredit
+        $this->actingAs($this->kasir)->from('/penjualan/kasir/terminal')
+            ->post('/penjualan/kasir', $this->payload(['customer_id' => $this->umum->id, 'payments' => [['metode' => 'TUNAI', 'jumlah' => 100000]], 'kredit' => 84950]))
+            ->assertSessionHasErrors('payments');
+        $this->actingAs($this->kasir)->from('/penjualan/kasir/terminal')
+            ->post('/penjualan/kasir', $this->payload(['payments' => [['metode' => 'TUNAI', 'jumlah' => 50000]], 'kredit' => 84950]))
+            ->assertSessionHasErrors('payments');
+        $this->assertDatabaseCount('sales', 1);
+    }
+
     public function test_split_payment_validation(): void
     {
         $post = fn (array $payments) => $this->actingAs($this->kasir)->from('/penjualan/kasir/terminal')
@@ -407,6 +431,18 @@ class PhaseFiveBPosCashierTest extends TestCase
 
         // terminal lain terpisah
         $this->actingAs($this->kasir)->getJson('/pos/customer-display/state?terminal=KASIR2')->assertJsonPath('stage', 'idle');
+    }
+
+    public function test_tutup_point_mengambil_semua_point_pelanggan(): void
+    {
+        $this->member->update(['total_poin' => 75]);
+
+        $this->actingAs($this->admin)->post('/master/point-pelanggan/tutup')->assertSessionHasNoErrors();
+
+        $this->assertEquals(0, (float) $this->member->fresh()->total_poin);
+        $trx = CustomerPointTransaction::where('tipe', 'AMBIL')->where('customer_id', $this->member->id)->firstOrFail();
+        $this->assertEquals(-75, (float) $trx->points);
+        $this->assertSame('Tutup Point', $trx->keterangan);
     }
 
     public function test_take_points_manually_and_delete_restores_balance(): void

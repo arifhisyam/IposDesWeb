@@ -22,12 +22,12 @@ export const fmtCell = (col, v) => (FORMAT[col.type] || FORMAT.text)(v);
  */
 export default function ReportTable({ columns = [], sections = [], grand = null, printMode = false }) {
     const align = (c) => (NUMERIC.includes(c.type) ? 'text-right tabular-nums' : c.type === 'date' ? 'text-center' : 'text-left');
-    const td = printMode ? 'border border-gray-400 px-1.5 py-0.5' : 'border border-[#d7dee8] px-2 py-0.5';
-    const head = printMode ? 'border border-gray-500 bg-gray-100 px-1.5 py-1 font-semibold' : 'win-table-header border border-[#cbd5e1] px-2 py-1 font-normal';
+    const td = printMode ? 'border-0 px-1.5 py-0.5' : 'border border-[#d7dee8] px-2 py-0.5';
+    const head = printMode ? 'border-0 border-y-2 border-double border-black px-1.5 py-1 font-semibold' : 'win-table-header border border-[#cbd5e1] px-2 py-1 font-normal';
     const empty = sections.length === 0;
 
     return (
-        <table className={`w-full border-collapse ${printMode ? 'text-[11px]' : 'text-[11.5px]'}`}>
+        <table className={`w-full border-collapse ${printMode ? 'border-b-2 border-black text-[11px]' : 'text-[11.5px]'}`}>
             <thead className={printMode ? '' : 'sticky top-0 z-10'}>
                 <tr>
                     {columns.map((c) => (

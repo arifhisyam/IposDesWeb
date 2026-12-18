@@ -15,7 +15,7 @@ const IconBtn = ({ icon, label, title, onClick, disabled, active, className = ''
 );
 export default function ListShell({
     title, tab, base, ribbon = "pembelian", rows, filters = {}, columns, warehouses = null, sortOptions = [],
-    canEdit = () => true, canDelete = () => true, onAdd = null, printable = true, hint = '', extraActions = null,
+    canEdit = () => true, canDelete = () => true, onAdd = null, printable = true, hint = '', extraActions = null, extraFilters = null,
 }) {
     const { flash, errors } = usePage().props;
     const [f, setF] = useState({ q: '', hari: 7, gudang: '', urut: sortOptions[0]?.value || 'tanggal', arah: 'desc', ...filters });
@@ -63,6 +63,7 @@ export default function ListShell({
                         )}
                         <label className="flex items-center gap-1">Tampilkan Data selama :
                             <input type="number" min="0" value={f.hari} onChange={(e) => set('hari', e.target.value)} onBlur={() => apply()} className="h-6 w-14 border border-[#9fb3c8] px-1" /> hari terakhir</label>
+                        {extraFilters && extraFilters(f, (k, v) => { const n = { ...f, [k]: v }; setF(n); apply(n); })}
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="w-24 text-right">Urut berdasar :</span>

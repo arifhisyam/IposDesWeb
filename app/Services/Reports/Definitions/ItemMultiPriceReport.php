@@ -23,6 +23,8 @@ class ItemMultiPriceReport extends ReportDefinition
             ['name' => 'item_dari', 'label' => 'Dari Item', 'type' => 'text'],
             ['name' => 'item_sampai', 'label' => 's/d', 'type' => 'text', 'hidden_label' => true],
             ['name' => 'jenis', 'label' => 'Jenis', 'type' => 'select', 'source' => 'item_types', 'blank' => '(Semua)'],
+            ['name' => 'gudang', 'label' => 'Gudang', 'type' => 'select', 'source' => 'warehouses', 'blank' => '(Semua)'],
+            ['name' => 'stok_kosong', 'label' => 'Tampilkan jika stok kosong', 'type' => 'check', 'default' => true],
             ['name' => 'supplier', 'label' => 'Supplier', 'type' => 'select', 'source' => 'suppliers', 'blank' => '(Semua)'],
             ['name' => 'urut', 'label' => 'Urut Berdasar', 'type' => 'select', 'default' => 'kode', 'options' => [['kode', 'Kode Item'], ['nama', 'Nama Item']]],
             self::arahField(),
@@ -38,6 +40,14 @@ class ItemMultiPriceReport extends ReportDefinition
         $this->rentang($q, 'i.kode', $f['item_dari'] ?? null, $f['item_sampai'] ?? null);
         if (! empty($f['jenis'])) {
             $q->where('i.item_type_id', (int) $f['jenis']);
+        }
+        if (! empty($f['gudang'])) {
+            $q->where('i.warehouse_id', (int) $f['gudang']);
+        }
+        if (isset($f['stok_kosong']) && ! filter_var($f['stok_kosong'], FILTER_VALIDATE_BOOLEAN)) {
+            $stok = app(\App\Services\StockMovementService::class);
+            $ada = \App\Models\Item::query()->pluck('id')->filter(fn ($id) => $stok->itemStock((int) $id) > 0)->all();
+            $q->whereIn('i.id', $ada);
         }
         if (! empty($f['supplier'])) {
             $q->where('s.kode', $f['supplier']);

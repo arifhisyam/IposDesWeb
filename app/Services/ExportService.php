@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\Customer;
 use App\Models\Item;
 use App\Models\ItemPrice;
+use App\Models\Supplier;
 
 /** Export Item ke CSV (Excel) — Pengaturan/26-27. Format "ipos" memakai kolom yang sama dengan Import Item. */
 class ExportService
@@ -48,5 +50,29 @@ class ExportService
         };
 
         return ['header' => $header, 'rows' => $rows()];
+    }
+
+    private const PARTNER_COLS = [
+        'kode' => 'Kode', 'nama' => 'Nama', 'mata_uang' => 'Mata Uang', 'alamat' => 'Alamat', 'kota' => 'Kota', 'provinsi' => 'Provinsi',
+        'negara' => 'Negara', 'kode_pos' => 'Kode Pos', 'telepon' => 'Telepon', 'fax' => 'Fax', 'kontak' => 'Kontak', 'email' => 'Email',
+        'no_rek' => 'No Rekening', 'pemilik_rek' => 'Pemilik Rekening', 'bank' => 'Bank', 'npwp' => 'NPWP', 'jatuh_tempo_hari' => 'Jatuh Tempo (Hari)',
+        'keterangan' => 'Keterangan',
+    ];
+
+    /** Export Data Supplier / Pelanggan ke CSV (kolom sama dengan template Import). */
+    public function partners(string $jenis): array
+    {
+        $model = $jenis === 'supplier' ? Supplier::class : Customer::class;
+        $cols = self::PARTNER_COLS;
+        if ($jenis === 'pelanggan') {
+            $cols['limit_piutang'] = 'Limit Piutang';
+        }
+        $rows = function () use ($model, $cols) {
+            foreach ($model::query()->orderBy('kode')->lazyById(500) as $m) {
+                yield array_map(fn ($c) => $m->{$c}, array_keys($cols));
+            }
+        };
+
+        return ['header' => array_values($cols), 'rows' => $rows()];
     }
 }

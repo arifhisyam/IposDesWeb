@@ -5,6 +5,7 @@ import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 export default function Jenis({ rows = [], filters = {} }) {
     return (
         <SupportingCrudPage
+            hideSearch
             title="Jenis Item"
             baseUrl="/master/jenis"
             rows={rows}

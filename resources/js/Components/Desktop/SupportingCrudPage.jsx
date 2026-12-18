@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
-import RibbonLayout from './RibbonLayout';
+import RibbonLayout, { closeWorkspaceTab } from './RibbonLayout';
 import DataTable from './DataTable';
 import ActionToolbar from './ActionToolbar';
 import DesktopModal from './DesktopModal';
@@ -22,6 +22,8 @@ export default function SupportingCrudPage({
     modalIcon = BITMAPS.daftarItem,
     modalWidthClass = 'w-[440px]',
     modalColumns = 1,
+    saldoAwalUrl = null,
+    hideSearch = false,
 }) {
     const { flash } = usePage().props;
     const [selectedRow, setSelectedRow] = useState(rows[0] || null);
@@ -133,7 +135,7 @@ export default function SupportingCrudPage({
 
             <div className="flex flex-1 flex-col overflow-hidden bg-[#f0f0f0]">
                 {/* Filter / Search Bar */}
-                <form
+                {!hideSearch && <form
                     onSubmit={handleSearchSubmit}
                     className="flex flex-wrap items-center gap-2 border-b border-[#c4ceda] bg-[#f4f7fb] px-2.5 py-1.5"
                 >
@@ -156,6 +158,20 @@ export default function SupportingCrudPage({
                         <img src={BITMAPS.cari} alt="" className="h-3.5 w-3.5 object-contain" />
                         <span>Cari</span>
                     </button>
+                    <label className="ml-2 text-[11.5px] font-medium text-[#1e293b]">Urut berdasar :</label>
+                    <select
+                        value={filters.sort || columns[0]?.key}
+                        onChange={(e) => router.get(baseUrl, { search, sort: e.target.value, dir: filters.dir || 'asc' }, { preserveState: true, replace: true })}
+                        className="win-input h-[24px] w-[130px] px-1 text-[12px]"
+                    >
+                        {columns.filter((c) => c.sortable !== false).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+                    </select>
+                    {['asc', 'desc'].map((d) => (
+                        <button key={d} type="button" title={d === 'asc' ? 'Urut naik' : 'Urut turun'}
+                            onClick={() => router.get(baseUrl, { search, sort: filters.sort || columns[0]?.key, dir: d }, { preserveState: true, replace: true })}
+                            className={`win-btn h-[24px] w-[26px] rounded-[2px] ${(filters.dir || 'asc') === d ? 'bg-[#cfe3fb]' : ''}`}>{d === 'asc' ? '▲' : '▼'}</button>
+                    ))}
+                    <span className="ml-auto text-[11.5px] font-bold">{rows.length ? `Total data yang ditemukan : ${rows.length}` : 'Tidak ada data yang ditemukan.'}</span>
                     {filters.search && (
                         <button
                             type="button"
@@ -169,7 +185,7 @@ export default function SupportingCrudPage({
                             <span>Reset</span>
                         </button>
                     )}
-                </form>
+                </form>}
 
                 {flash?.success && (
                     <div className="border-b border-[#bbf7d0] bg-[#f0fdf4] px-3 py-1 text-[11.5px] text-[#166534]">
@@ -201,7 +217,8 @@ export default function SupportingCrudPage({
                         { key: 'baru', onClick: openCreate },
                         { key: 'edit', disabled: !selectedRow, onClick: () => openEdit(selectedRow) },
                         { key: 'hapus', disabled: !selectedRow, onClick: () => setDeleteTarget(selectedRow) },
-                        { key: 'tutup', align: 'right', onClick: () => router.visit('/') },
+                        ...(saldoAwalUrl ? [{ key: 'saldo-awal', label: 'Saldo Awal', icon: BITMAPS.saldoAwal, onClick: () => router.visit(saldoAwalUrl) }] : []),
+                        { key: 'tutup', align: 'right', onClick: () => closeWorkspaceTab(tabTitle) },
                     ]}
                 />
             </div>

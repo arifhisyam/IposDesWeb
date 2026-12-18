@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
-import RibbonLayout, { closeWorkspaceTab } from '@/Components/Desktop/RibbonLayout';
+import RibbonLayout, { closeWorkspaceTab, useUnsavedGuard } from '@/Components/Desktop/RibbonLayout';
 import InvDetailGrid, { baseQty, fmt, hydrateLines, lineTotal, newLine, withTrailingBlank } from '@/Components/Desktop/InvDetailGrid';
 import SerialModal from '@/Components/Desktop/SerialModal';
 import DesktopConfirm from '@/Components/Desktop/DesktopConfirm';
@@ -217,6 +217,8 @@ function Form({ tipe, title, warehouseLabel, base, document: doc, nextNumber, wa
             ? `/persediaan/lookup/serial?item_id=${activeLine.item_id}&gudang=${h.warehouse_id}`
             : null;
 
+    useUnsavedGuard(title, dirty && !busy, save);
+
     return (
         <RibbonLayout
             title={`${title} - i P o s 4.0.9.0`}
@@ -253,7 +255,7 @@ function Form({ tipe, title, warehouseLabel, base, document: doc, nextNumber, wa
                         </div>
                         {withAccount && (
                             <div className="flex items-center gap-2">
-                                <label className="w-[80px] text-right">{tipe === 'MASUK' ? 'Akun Lawan :' : 'Akun Biaya :'}</label>
+                                <label className="w-[80px] text-right">Kode Akun :</label>
                                 <select value={h.akun_kode} onChange={(e) => setField('akun_kode', e.target.value)} className={`${box} w-[236px]`}>
                                     {!accounts[h.akun_kode] && <option value={h.akun_kode}>{h.akun_kode || '- pilih -'}</option>}
                                     {Object.entries(accounts).map(([kode, nama]) => (
@@ -264,7 +266,7 @@ function Form({ tipe, title, warehouseLabel, base, document: doc, nextNumber, wa
                         )}
                         {isTransfer && (
                             <div className="flex items-center gap-2">
-                                <label className="w-[80px] text-right">Ke Gudang :</label>
+                                <label className="w-[80px] text-right">Ke :</label>
                                 <select value={h.warehouse_to_id} onChange={(e) => setField('warehouse_to_id', Number(e.target.value))} className={`${box} w-[160px]`}>
                                     <option value="">- pilih -</option>
                                     {warehouses.filter((w) => w.id !== Number(h.warehouse_id)).map((w) => (
@@ -306,6 +308,9 @@ function Form({ tipe, title, warehouseLabel, base, document: doc, nextNumber, wa
                     <div className="flex items-center gap-1.5">
                         <button type="button" onClick={removeDetail} disabled={!activeLine?.item_id} className="win-btn h-[28px] w-[100px] rounded-[2px] text-[12px]">Hapus Detail</button>
                         <button type="button" onClick={() => setSerialOpen(true)} disabled={!activeLine?.is_serial} className="win-btn h-[28px] w-[100px] rounded-[2px] text-[12px]">Data Serial</button>
+                        {isSaldoAwal && isNew && (
+                            <button type="button" onClick={() => router.get('/pengaturan/import/saldo_item')} className="win-btn h-[28px] w-[100px] rounded-[2px] text-[12px]">Import Excel</button>
+                        )}
                         <div className="ml-auto flex items-center gap-1.5">
                             <span>Sub Total :</span>
                             <input readOnly value={fmt(subQty)} className={`${box} w-[93px] text-right`} />
@@ -339,7 +344,9 @@ function Form({ tipe, title, warehouseLabel, base, document: doc, nextNumber, wa
 
             <DesktopConfirm
                 open={confirmDelete}
-                message={`Apakah data ${doc?.no_transaksi ?? ''} akan dihapus ?`}
+                message={isSaldoAwal
+                    ? `Menghapus Saldo Awal ${doc?.no_transaksi ?? ''} akan menghapus stok awal dan HPP awal item pada dokumen ini. Apakah data akan dihapus ?`
+                    : `Apakah data ${doc?.no_transaksi ?? ''} akan dihapus ?`}
                 onYes={doDelete}
                 onNo={() => setConfirmDelete(false)}
             />

@@ -310,10 +310,14 @@ class JournalPostingService
             ['akun' => $this->cashAccount($r->cara_pengembalian === 'TRANSFER' ? 'TRANSFER' : 'TUNAI', $r->bank_id), 'debit' => (float) $r->kas_masuk,
                 'keterangan' => 'Pengembalian uang retur'],
         ];
-        foreach ($r->items as $row) {
-            $lines[] = ['akun' => $this->itemAccount($row->item), 'kredit' => (float) $row->subtotal, 'item_id' => $row->item_id,
+        $items = $r->items->values();
+        $shares = PurchasingService::allocatePotongan($items->map(fn ($x) => (float) $x->subtotal)->all(), (float) $r->potongan);
+        foreach ($items as $i => $row) {
+            $lines[] = ['akun' => $this->itemAccount($row->item), 'kredit' => (float) $row->subtotal - $shares[$i], 'item_id' => $row->item_id,
                 'keterangan' => $row->item?->kode.' '.$row->item?->nama];
         }
+        $lines[] = ['akun' => $this->account('ppn_masukan'), 'kredit' => (float) $r->pajak_nominal, 'keterangan' => 'PPN Masukan retur'];
+        $lines[] = ['akun' => $this->account('biaya_lain_beli'), 'kredit' => (float) $r->biaya_lain, 'keterangan' => 'Biaya lain retur'];
 
         return $this->repost([
             'no_transaksi' => $r->no_transaksi, 'tanggal' => $r->tanggal->toDateString(), 'kantor' => $r->kantor,

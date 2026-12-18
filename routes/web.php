@@ -19,6 +19,7 @@ use App\Http\Controllers\Pengaturan\AccessGroupController;
 use App\Http\Controllers\Pengaturan\CompanyController;
 use App\Http\Controllers\Pengaturan\DataPurgeController;
 use App\Http\Controllers\Pengaturan\BackupController;
+use App\Http\Controllers\Pengaturan\DatabaseMaintenanceController;
 use App\Http\Controllers\Pengaturan\ExportController;
 use App\Http\Controllers\Pengaturan\GeneralSettingController;
 use App\Http\Controllers\Pengaturan\HardwareController;
@@ -154,6 +155,8 @@ Route::middleware(['db.selected', 'auth', 'active'])->group(function () {
 
         Route::get('/point-pelanggan', [RelationMasterController::class, 'pointSettings'])
             ->middleware('permission:master.point_pelanggan,view')->name('point-pelanggan.index');
+        Route::post('/point-pelanggan/tutup', [RelationMasterController::class, 'closePoints'])
+            ->middleware('permission:master.point_pelanggan,edit')->name('point-pelanggan.tutup');
         Route::put('/point-pelanggan', [RelationMasterController::class, 'updatePointSettings'])
             ->middleware('permission:master.point_pelanggan,edit')->name('point-pelanggan.update');
 
@@ -168,6 +171,8 @@ Route::middleware(['db.selected', 'auth', 'active'])->group(function () {
             ->middleware('permission:master.item,view')->name('item.edit');
         Route::put('/item/{item}', [ItemController::class, 'update'])
             ->middleware('permission:master.item,edit')->name('item.update');
+        Route::post('/item/satuan-salah/hapus', [ItemController::class, 'hapusSatuanSalah'])
+            ->middleware('permission:master.item,delete')->name('item.satuan-salah.hapus');
         Route::post('/item/{item}/duplicate', [ItemController::class, 'duplicate'])
             ->middleware('permission:master.item,create')->name('item.duplicate');
         Route::delete('/item/{item}', [ItemController::class, 'destroy'])
@@ -334,6 +339,7 @@ Route::middleware(['db.selected', 'auth', 'active'])->group(function () {
         Route::post('/point/ambil', [SalesExtraController::class, 'takePoints'])->middleware('permission:penjualan.point,create')->name('point.take');
         Route::delete('/point/{trx}', [SalesExtraController::class, 'deleteTakePoints'])->middleware('permission:penjualan.point,delete')->name('point.take.destroy');
         Route::get('/faktur-pajak', [SalesExtraController::class, 'taxExport'])->middleware('permission:penjualan.transaksi,view')->name('tax.index');
+        Route::get('/faktur-pajak/xml', [SalesExtraController::class, 'downloadTaxXml'])->middleware('permission:penjualan.transaksi,view')->name('tax.xml');
         Route::get('/faktur-pajak/csv', [SalesExtraController::class, 'downloadTaxCsv'])->middleware('permission:penjualan.transaksi,view')->name('tax.csv');
     });
 
@@ -493,14 +499,19 @@ Route::middleware(['db.selected', 'auth', 'active'])->group(function () {
         // Fase 8B: Import / Export
         Route::middleware('permission:pengaturan.import,view')->group(function () {
             Route::get('/import-lama', [ImportController::class, 'legacy'])->name('import.lama');
-            Route::get('/import/{entity}', [ImportController::class, 'show'])->where('entity', 'item|supplier|pelanggan')->name('import.show');
-            Route::get('/import/{entity}/contoh', [ImportController::class, 'template'])->where('entity', 'item|supplier|pelanggan|saldo_hutang|saldo_piutang')->name('import.template');
+            Route::get('/import/{entity}', [ImportController::class, 'show'])->where('entity', 'item|supplier|pelanggan|saldo_item')->name('import.show');
+            Route::get('/import/{entity}/contoh', [ImportController::class, 'template'])->where('entity', 'item|supplier|pelanggan|saldo_hutang|saldo_piutang|saldo_item')->name('import.template');
             Route::post('/import-preview', [ImportController::class, 'preview'])->name('import.preview');
             Route::post('/import-batal', [ImportController::class, 'cancel'])->name('import.cancel');
         });
         Route::post('/import-commit', [ImportController::class, 'commit'])->middleware('permission:pengaturan.import,create')->name('import.commit');
         Route::get('/export/item', [ExportController::class, 'item'])->middleware('permission:pengaturan.export,view')->name('export.item');
+        Route::get('/export/mitra/{jenis}', [ExportController::class, 'partner'])->middleware('permission:pengaturan.export,view')->name('export.partner');
+        Route::get('/export/mitra/{jenis}/unduh', [ExportController::class, 'partnerDownload'])->middleware('permission:pengaturan.export,view')->name('export.partner.download');
         Route::get('/export/item/unduh', [ExportController::class, 'download'])->middleware('permission:pengaturan.export,view')->name('export.download');
+
+        Route::get('/database', [DatabaseMaintenanceController::class, 'index'])->middleware('permission:pengaturan.database,view')->name('database.index');
+        Route::post('/database', [DatabaseMaintenanceController::class, 'run'])->middleware('permission:pengaturan.database,edit')->name('database.run');
 
         // Fase 8B: Backup & Restore
         Route::get('/backup', [BackupController::class, 'backup'])->middleware('permission:pengaturan.backup,view')->name('backup.index');

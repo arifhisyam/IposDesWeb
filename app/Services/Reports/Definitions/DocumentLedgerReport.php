@@ -18,7 +18,7 @@ class DocumentLedgerReport extends LedgerReport
             ['name' => 'no_dari', 'label' => 'No Transaksi', 'type' => 'text'],
             ['name' => 'no_sampai', 'label' => 's/d', 'type' => 'text', 'hidden_label' => true],
         ], $this->pihakFields(), $this->periodeDari(), [
-            ['name' => 'status', 'label' => 'Status', 'type' => 'select', 'default' => 'semua',
+            ['name' => 'status', 'label' => 'Status Lunas', 'type' => 'select', 'default' => 'belum',
                 'options' => [['semua', 'Semua'], ['belum', 'Belum Lunas'], ['lunas', 'Lunas']]],
         ]);
     }

@@ -66,6 +66,12 @@ class ItemController extends Controller
         return Inertia::render('Master/Item/Index', [
             'items' => $items,
             'warehouses' => Warehouse::query()->orderBy('kode')->get(['id', 'kode', 'fungsi']),
+            'satuanSalah' => DB::table('item_units as u')
+                ->join('items as i', 'i.id', '=', 'u.item_id')
+                ->join('units as n', 'n.id', '=', 'u.unit_id')
+                ->where('u.konversi', '<=', 0)
+                ->orderBy('i.kode')
+                ->get(['u.id', 'i.kode', 'i.nama', 'n.kode as satuan', 'u.konversi']),
             'filters' => [
                 'q' => $q,
                 'tipe' => $tipe,
@@ -74,6 +80,14 @@ class ItemController extends Controller
                 'dir' => $dir,
             ],
         ]);
+    }
+
+    public function hapusSatuanSalah(Request $request): RedirectResponse
+    {
+        $ids = array_map('intval', (array) $request->input('ids', []));
+        DB::table('item_units')->whereIn('id', $ids)->where('konversi', '<=', 0)->delete();
+
+        return back()->with('success', 'Satuan yang salah sudah dihapus.');
     }
 
     public function create(Request $request): Response|JsonResponse

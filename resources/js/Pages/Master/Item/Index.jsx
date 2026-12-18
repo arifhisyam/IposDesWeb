@@ -3,6 +3,7 @@ import { Head, router, usePage } from '@inertiajs/react';
 import RibbonLayout from '../../../Components/Desktop/RibbonLayout';
 import ActionToolbar from '../../../Components/Desktop/ActionToolbar';
 import DataTable from '../../../Components/Desktop/DataTable';
+import DesktopModal from '../../../Components/Desktop/DesktopModal';
 import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 
 const TIPE_LABELS = {
@@ -25,7 +26,7 @@ function formatNumber(val) {
     return num.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-export default function ItemIndex({ items = [], warehouses = [], filters = {} }) {
+export default function ItemIndex({ items = [], warehouses = [], satuanSalah = [], filters = {} }) {
     const { auth, flash } = usePage().props;
     const perms = auth?.permissions?.['master.item'] || {};
     const isSuper = Boolean(auth?.user?.user_group?.is_super_admin);
@@ -39,6 +40,8 @@ export default function ItemIndex({ items = [], warehouses = [], filters = {} })
     const [warehouseId, setWarehouseId] = useState(filters.warehouse_id ?? 'all');
     const [sort, setSort] = useState(filters.sort || 'kode');
     const [dir, setDir] = useState(filters.dir || 'asc');
+    const [salahOpen, setSalahOpen] = useState(false);
+    const [salahSel, setSalahSel] = useState([]);
     const [selectedRow, setSelectedRow] = useState(items[0] || null);
 
     useEffect(() => {
@@ -341,6 +344,19 @@ export default function ItemIndex({ items = [], warehouses = [], filters = {} })
                             disabled: !selectedRow || !canDelete,
                             onClick: handleDelete,
                         },
+                        {
+                            key: 'kartu-stok',
+                            label: 'Kartu Stok',
+                            icon: BITMAPS.kartuStok,
+                            disabled: !selectedRow,
+                            onClick: () => selectedRow && router.visit(`/master/kartu-stok?kode=${encodeURIComponent(selectedRow.kode)}`),
+                        },
+                        {
+                            key: 'satuan-salah',
+                            label: 'Satuan Salah',
+                            icon: BITMAPS.datasheet,
+                            onClick: () => { setSalahSel([]); setSalahOpen(true); },
+                        },
                     ]}
                     rightActions={[
                         {
@@ -352,6 +368,27 @@ export default function ItemIndex({ items = [], warehouses = [], filters = {} })
                     ]}
                 />
             </div>
+        <DesktopModal open={salahOpen} onClose={() => setSalahOpen(false)} title="Konversi Satuan yang Salah" widthClass="w-[400px]">
+                <div className="p-2 text-[12px]">
+                    <div className="h-[220px] overflow-auto border border-[#9ca3af] bg-white">
+                        <table className="w-full">
+                            <thead className="bg-[#e5e7eb]"><tr><th className="w-6"></th><th className="text-left">Kode Item</th><th className="text-left">Nama Item</th><th className="text-left">Satuan</th><th className="text-right">Konversi</th></tr></thead>
+                            <tbody>
+                                {satuanSalah.map((r) => (
+                                    <tr key={r.id} onClick={() => setSalahSel((p) => p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id])} className={salahSel.includes(r.id) ? 'bg-[#bfdbfe]' : ''}>
+                                        <td><input type="checkbox" readOnly checked={salahSel.includes(r.id)} /></td>
+                                        <td>{r.kode}</td><td>{r.nama}</td><td>{r.satuan}</td><td className="text-right">{Number(r.konversi)}</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div className="mt-2 flex justify-between">
+                        <button type="button" className="win-btn" disabled={!canDelete || salahSel.length === 0} onClick={() => router.post('/master/item/satuan-salah/hapus', { ids: salahSel }, { preserveState: true, onSuccess: () => setSalahSel([]) })}>Hapus</button>
+                        <button type="button" className="win-btn" onClick={() => setSalahOpen(false)}>Tutup</button>
+                    </div>
+                </div>
+            </DesktopModal>
         </RibbonLayout>
     );
 }

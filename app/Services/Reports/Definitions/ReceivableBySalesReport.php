@@ -25,6 +25,7 @@ class ReceivableBySalesReport extends ReportDefinition
             ['name' => 'sampai', 'label' => 'Sampai Tgl', 'type' => 'date', 'default' => now()->toDateString()],
             ['name' => 'sales_dari', 'label' => 'Sales', 'type' => 'select', 'source' => 'salespeople', 'blank' => '(Semua)'],
             ['name' => 'sales_sampai', 'label' => 's/d', 'type' => 'select', 'source' => 'salespeople', 'blank' => '(Semua)', 'hidden_label' => true],
+            ['name' => 'info', 'label' => '', 'type' => 'info', 'text' => 'Laporan ini berdasarkan Sales No 1 pada form transaksi.'],
         ];
     }
 

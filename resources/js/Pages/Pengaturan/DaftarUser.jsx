@@ -7,7 +7,7 @@ import { BITMAPS } from '@/Components/Desktop/AssetMap';
 
 const TAB = 'Daftar User';
 const box = 'h-[22px] border border-[#8e9bab] bg-white px-1 text-[12px] text-[#111827] focus:border-[#3b82f6] focus:outline-none';
-const EMPTY = { username: '', name: '', location_code: 'UTM', user_group_id: '', is_active: true, password: '' };
+const EMPTY = { username: '', name: '', location_code: 'UTM', user_group_id: '', is_active: true, login_gudang_mode: 'TERBATAS', login_shift: false, password: '' };
 
 /** Daftar User (Pengaturan/02): tambah, ubah, reset password, nonaktifkan, hapus. */
 export default function DaftarUser({ users, groups, locations, can }) {
@@ -15,16 +15,18 @@ export default function DaftarUser({ users, groups, locations, can }) {
     const [selected, setSelected] = useState(null);
     const [editing, setEditing] = useState(null); // null | 'new' | user
     const [resetFor, setResetFor] = useState(null);
+    const [konfirmasi, setKonfirmasi] = useState('');
     const [newPass, setNewPass] = useState('');
     const [confirmDel, setConfirmDel] = useState(false);
     const form = useForm(EMPTY);
 
     const openNew = () => { form.setData({ ...EMPTY, user_group_id: groups[0]?.id || '' }); form.clearErrors(); setEditing('new'); };
-    const openEdit = (u) => { form.setData({ username: u.username, name: u.name, location_code: u.location_code, user_group_id: u.user_group_id, is_active: u.is_active, password: '' }); form.clearErrors(); setEditing(u); };
+    const openEdit = (u) => { form.setData({ username: u.username, name: u.name, location_code: u.location_code, user_group_id: u.user_group_id, is_active: u.is_active, login_gudang_mode: u.login_gudang_mode || 'TERBATAS', login_shift: !!u.login_shift, password: '' }); form.clearErrors(); setEditing(u); };
 
     const submit = (e) => {
         e.preventDefault();
-        const opts = { preserveScroll: true, onSuccess: () => setEditing(null) };
+        if ((form.data.password || konfirmasi) && form.data.password !== konfirmasi) { window.alert('Konfirmasi password tidak sama dengan Password.'); return; }
+        const opts = { preserveScroll: true, onSuccess: () => { setEditing(null); setKonfirmasi(''); } };
         if (editing === 'new') { form.post('/pengaturan/user', opts); } else { form.put(`/pengaturan/user/${editing.id}`, opts); }
     };
 
@@ -72,30 +74,40 @@ export default function DaftarUser({ users, groups, locations, can }) {
                 </div>
             </div>
 
-            <DesktopModal open={Boolean(editing)} onClose={() => setEditing(null)} title={editing === 'new' ? 'User Baru' : 'Ubah User'} icon={BITMAPS.userSmall} widthClass="w-[440px]">
+            <DesktopModal open={Boolean(editing)} onClose={() => setEditing(null)} title="Tambah / Edit User" icon={BITMAPS.userSmall} widthClass="w-[440px]">
                 <form onSubmit={submit} className="space-y-2 p-3">
                     {[['username', 'User ID'], ['name', 'Nama User']].map(([f, l]) => (
                         <div key={f}><div className="flex items-center gap-2"><label className="w-[110px] text-right">{l} :</label>
                             <input className={`${box} flex-1`} value={form.data[f]} onChange={(e) => form.setData(f, e.target.value)} /></div>
                             {form.errors[f] && <div className="pl-[118px] text-[11px] text-[#b91c1c]">{form.errors[f]}</div>}</div>
                     ))}
-                    <div className="flex items-center gap-2"><label className="w-[110px] text-right">Kantor/Gudang :</label>
+                    <div className="flex items-start gap-2"><label className="w-[110px] pt-0.5 text-right">Login Gudang/Dept. :</label>
+                        <div className="space-y-0.5">
+                            {[['TERBATAS', 'Terbatas dari hak akses user.'], ['UMUM', 'Sesuai dari Pengaturan Umum.']].map(([v, l]) => (
+                                <label key={v} className="flex items-center gap-1.5"><input type="radio" checked={form.data.login_gudang_mode === v} onChange={() => form.setData('login_gudang_mode', v)} />{l}</label>
+                            ))}
+                        </div></div>
+                    <div className="flex items-center gap-2"><label className="w-[110px] text-right">Akses Gudang/Dept. :</label>
                         <select className={`${box} flex-1`} value={form.data.location_code} onChange={(e) => form.setData('location_code', e.target.value)}>
                             {locations.map((l) => <option key={l}>{l}</option>)}
                         </select></div>
-                    <div><div className="flex items-center gap-2"><label className="w-[110px] text-right">Akses :</label>
+                    <div><div className="flex items-center gap-2"><label className="w-[110px] text-right">Kelompok User :</label>
                         <select className={`${box} flex-1`} value={form.data.user_group_id} onChange={(e) => form.setData('user_group_id', e.target.value)}>
                             {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
                         </select></div>{form.errors.user_group_id && <div className="pl-[118px] text-[11px] text-[#b91c1c]">{form.errors.user_group_id}</div>}</div>
+                    <div className="flex items-center gap-2"><label className="w-[110px] text-right">Login dengan shift :</label>
+                        <label className="flex items-center gap-1.5"><input type="checkbox" checked={!!form.data.login_shift} onChange={(e) => form.setData('login_shift', e.target.checked)} />Saat login tampil pilihan shift.</label></div>
                     <div><div className="flex items-center gap-2"><label className="w-[110px] text-right">Password :</label>
                         <input type="password" autoComplete="new-password" className={`${box} flex-1`} value={form.data.password} placeholder={editing === 'new' ? '' : '(kosongkan jika tidak diubah)'} onChange={(e) => form.setData('password', e.target.value)} /></div>
                         {form.errors.password && <div className="pl-[118px] text-[11px] text-[#b91c1c]">{form.errors.password}</div>}</div>
+                    <div className="flex items-center gap-2"><label className="w-[110px] text-right">Konfirmasi :</label>
+                        <input type="password" autoComplete="new-password" className={`${box} flex-1`} value={konfirmasi} onChange={(e) => setKonfirmasi(e.target.value)} /></div>
                     <div><div className="flex items-center gap-2"><label className="w-[110px] text-right">Status Aktif :</label>
                         <input type="checkbox" checked={form.data.is_active} onChange={(e) => form.setData('is_active', e.target.checked)} /><span className="text-[11px] text-[#475569]">User nonaktif tidak bisa login.</span></div>
                         {form.errors.is_active && <div className="pl-[118px] text-[11px] text-[#b91c1c]">{form.errors.is_active}</div>}</div>
                     <div className="flex justify-end gap-2 pt-1">
                         <button type="submit" disabled={form.processing} className="win-btn flex h-[28px] w-[100px] items-center justify-center gap-1.5 rounded-[2px]"><img src={BITMAPS.simpan} alt="" className="h-4 w-4" />Simpan</button>
-                        <button type="button" onClick={() => setEditing(null)} className="win-btn flex h-[28px] w-[100px] items-center justify-center gap-1.5 rounded-[2px]"><img src={BITMAPS.tutup} alt="" className="h-4 w-4" />Tutup</button>
+                        <button type="button" onClick={() => setEditing(null)} className="win-btn flex h-[28px] w-[100px] items-center justify-center gap-1.5 rounded-[2px]"><img src={BITMAPS.tutup} alt="" className="h-4 w-4" />Batal</button>
                     </div>
                 </form>
             </DesktopModal>

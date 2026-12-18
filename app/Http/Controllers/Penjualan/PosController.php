@@ -69,6 +69,8 @@ class PosController extends Controller
             'sales' => ['nullable', 'array', 'max:'.SalesService::MAX_SALES],
             'sales.*.salesperson_id' => ['nullable', 'integer', 'exists:salespeople,id'],
             'sales.*.porsi_persen' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'kredit' => ['nullable', 'numeric', 'min:0'],
+            'cetak' => ['nullable', 'boolean'],
             'tukar_poin' => ['nullable', 'numeric', 'min:0'],
             'hold_id' => ['nullable', 'integer'],
             'lines.*.tukar_poin' => ['nullable', 'boolean'],
@@ -88,7 +90,7 @@ class PosController extends Controller
             return $sale;
         });
 
-        return redirect()->route('penjualan.kasir.receipt', ['sale' => $sale, 'auto' => 1])
+        return redirect()->route('penjualan.kasir.receipt', ['sale' => $sale, 'auto' => ($d['cetak'] ?? true) ? 1 : 0])
             ->with('success', "Transaksi Kasir {$sale->no_transaksi} selesai.");
     }
 

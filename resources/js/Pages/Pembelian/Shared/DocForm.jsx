@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import RibbonLayout from '@/Components/Desktop/RibbonLayout';
+import RibbonLayout, { useUnsavedGuard } from '@/Components/Desktop/RibbonLayout';
 import DesktopModal from '@/Components/Desktop/DesktopModal';
 import { BITMAPS } from '@/Components/Desktop/AssetMap';
 import { lineTotal, num, rp, today } from './money';
@@ -128,7 +128,7 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
     const sub = useMemo(() => real.reduce((s, l) => s + lineTotal(l), 0), [lines]);
     const potongan = Math.min(num(h.potongan), sub);
     const pajak = Math.round((sub - potongan) * num(h.pajak_persen)) / 100;
-    const total = mode === 'retur' ? sub : sub - potongan + pajak + num(h.biaya_lain);
+    const total = sub - potongan + pajak + num(h.biaya_lain);
     const dpPo = mode === 'beli' && h.purchase_order_id ? Math.min(dpSisa, total) : 0;
     const tagihan = total - dpPo;
     const bayar = h.cara_bayar === 'KREDIT' ? 0 : h.bayar === '' ? tagihan : num(h.bayar);
@@ -154,6 +154,9 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
         const opt = { onFinish: () => setBusy(false), preserveScroll: true };
         doc ? router.put(`${cfg.base}/${doc.id}`, payload, opt) : router.post(cfg.base, payload, opt);
     };
+
+    const baseline = useMemo(() => JSON.stringify([h, lines]), []);
+    useUnsavedGuard(cfg.tab, JSON.stringify([h, lines]) !== baseline && !busy, submit);
 
     const line = lines[cur] || {};
     const shown = lines[hover ?? cur] || {};
@@ -223,7 +226,7 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
                     <div className="space-y-1">
                         {mode === 'po' && <label className="flex items-center gap-2"><span className="w-24 text-right">Tgl Kirim :</span><input type="date" value={h.tgl_kirim} onChange={(e) => setF('tgl_kirim', e.target.value)} className={`${inp} w-44`} /></label>}
                         {mode !== 'po' && (
-                            <label className="flex items-center gap-2"><span className="w-24 text-right">{mode === 'beli' ? 'Pesanan :' : 'Faktur :'}</span>
+                            <label className="flex items-center gap-2"><span className="w-24 text-right">{mode === 'beli' ? 'Pesanan :' : 'No Trs Beli :'}</span>
                                 <select disabled={!!doc} value={mode === 'beli' ? h.purchase_order_id : h.purchase_id} onChange={(e) => pullRef(e.target.value)} className={`${inp} w-64`}>
                                     <option value="">{mode === 'beli' ? '- input langsung -' : '- retur langsung -'}</option>
                                     {refList.map((r) => (
@@ -231,7 +234,8 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
                                             {r.no_transaksi}{mode === 'beli' ? ` · ${PO_STATUS[r.status] || r.status}${num(r.dp) - num(r.dp_terpakai) > 0 ? ` · DP ${rp(num(r.dp) - num(r.dp_terpakai))}` : ''}` : ''}
                                         </option>
                                     ))}
-                                </select></label>
+                                </select>
+                                {mode === 'retur' && <button type="button" disabled={!h.purchase_id || !!doc} onClick={() => pullRef(h.purchase_id)} className="win-btn h-[24px] rounded-[2px] px-2 text-[12px]">Pilih Item Retur</button>}</label>
                         )}
                         <label className="flex items-center gap-2"><span className="w-24 text-right">{mode === 'retur' ? 'Keluar dari :' : 'Masuk ke :'}</span>
                             <select value={h.warehouse_id} onChange={(e) => setF('warehouse_id', e.target.value)} className={`${inp} w-44`}>
@@ -243,6 +247,8 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
                         <label className="flex items-center gap-2"><span className="w-14 text-right">Dept. :</span><input readOnly value={kantor} className={`${inp} w-28 bg-[#eef2f6]`} /></label>
                     </div>
                 </div>
+
+                <div className="px-1 text-[13px] font-bold leading-none text-red-600">.:: VERSI TRIAL ::.</div>
 
                 {/* Detail + gambar item */}
                 <div className="flex min-h-0 flex-1 gap-2">
@@ -344,12 +350,20 @@ export default function DocForm({ mode, doc, prefill = null, nextNo, kantor, sup
                     </div>
                     <div className="space-y-1 text-right">
                         <Row label="Sub Total :" value={rp(sub)} />
-                        {mode !== 'retur' && (<>
+                        {(<>
                             <Row label="Potongan :" input={<input type="number" value={h.potongan} onChange={(e) => setF('potongan', e.target.value)} className={`${inp} w-32 text-right`} />} />
                             <Row label="Pajak (%) :" input={<><input type="number" value={h.pajak_persen} onChange={(e) => setF('pajak_persen', e.target.value)} className={`${inp} w-16 text-right`} /> <span className="inline-block w-28">{rp(pajak)}</span></>} />
                             <Row label="Biaya Lain :" input={<input type="number" value={h.biaya_lain} onChange={(e) => setF('biaya_lain', e.target.value)} className={`${inp} w-32 text-right`} />} />
                         </>)}
                         <Row label="Total Akhir :" value={rp(total)} bold />
+                        {mode === 'retur' && (() => {
+                            const ref = refList.find((r) => String(r.id) === String(h.purchase_id));
+                            const potong = h.cara_pengembalian === 'HUTANG' && ref ? Math.min(Math.max(total, 0), num(ref.bisa_dibayar)) : 0;
+                            return (<>
+                                <Row label="Tunai :" value={rp(Math.max(total, 0) - potong)} />
+                                <Row label="Pot Hutang :" value={rp(potong)} />
+                            </>);
+                        })()}
                         {mode === 'po' && num(h.dp) > 0 && <Row label="Sisa setelah DP :" value={rp(Math.max(0, total - num(h.dp)))} />}
                         {mode === 'beli' && <Row label="DP PO :" value={rp(dpPo)} />}
                         {mode === 'beli' && h.cara_bayar !== 'KREDIT' && <Row label="Tunai / DP :" input={<input type="number" value={h.bayar === '' ? tagihan : h.bayar} onChange={(e) => setF('bayar', e.target.value)} className={`${inp} w-32 text-right`} />} />}

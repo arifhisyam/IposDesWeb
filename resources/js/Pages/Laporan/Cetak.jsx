@@ -19,21 +19,19 @@ export default function Cetak({ report, variantLabel, filters, result, company, 
     return (
         <div className="mx-auto max-w-[1100px] bg-white p-6 text-[12px] text-black print:max-w-none print:p-0">
             <Head title={report.title} />
-            <div className="mb-3 flex items-start justify-between border-b-2 border-black pb-2">
-                <div className="flex items-start gap-3">
-                    {company?.logo && <img src={company.logo} alt="" className="h-12 w-12 object-contain" />}
-                    <div>
-                        <div className="text-[15px] font-bold">{company?.nama}</div>
+            <div className="mb-2 flex items-start justify-between">
+                <div className="flex items-start gap-2">
+                    {company?.logo && <img src={company.logo} alt="" className="h-[72px] w-[72px] object-contain" />}
+                    <div className="leading-[1.45]">
+                        <div className="text-[16px] font-bold uppercase">{report.title}{variantLabel && variantLabel !== report.title ? ` - ${variantLabel}` : ''}</div>
+                        <div className="text-[13px] font-bold uppercase">{company?.nama}</div>
                         {company?.alamat && <div>{company.alamat}</div>}
-                        {company?.telepon && <div>Telp. {company.telepon}</div>}
+                        {company?.telepon && <div>{company.telepon}</div>}
+                        {company?.fax && <div>{company.fax}</div>}
                     </div>
                 </div>
+                {periode && <div className="ml-auto mr-6 text-[12px] uppercase">{periode}</div>}
                 <button type="button" onClick={() => window.print()} className="border border-gray-400 px-3 py-1 print:hidden">Cetak</button>
-            </div>
-            <div className="mb-3 text-center">
-                <div className="text-[14px] font-bold uppercase">{report.title}</div>
-                <div>{variantLabel}</div>
-                {periode && <div>{periode}</div>}
             </div>
             {result.chart && <div className="mb-3 break-inside-avoid"><ReportChart chart={result.chart} /></div>}
             <ReportTable columns={result.columns} sections={result.sections} grand={result.grand} printMode />

@@ -169,6 +169,35 @@ class PhaseEightBUtilitiesTest extends TestCase
         $this->assertNotNull(Item::query()->where('kode', 'BRG-2')->first());
     }
 
+    public function test_import_saldo_awal_item_membuat_dokumen_saldo_awal_dan_stok(): void
+    {
+        $wh = \App\Models\Warehouse::query()->firstOrFail();
+        $csv = self::ITEM_HEADER."BRG-1;Kopi;Umum;PCS;PCS;1;Barang;Tidak;1000;1500\n";
+        $this->actingAs($this->admin)->post('/pengaturan/import-preview', ['file' => $this->csv($csv), 'entities' => ['item']]);
+        $prev = $this->actingAs($this->admin)->get('/pengaturan/import/item')->viewData('page')['props']['preview'];
+        $this->actingAs($this->admin)->post('/pengaturan/import-commit', ['token' => $prev['token'], 'entities' => ['item']])->assertSessionHasNoErrors();
+
+        $bad = "Kode Item;Kode Gudang;Jumlah;Harga Pokok;Keterangan\nXXX;{$wh->kode};5;1000;\n";
+        $this->actingAs($this->admin)->post('/pengaturan/import-preview', ['file' => $this->csv($bad), 'entities' => ['saldo_item']]);
+        $prev = $this->actingAs($this->admin)->get('/pengaturan/import/saldo_item')->viewData('page')['props']['preview'];
+        $this->assertFalse($prev['can_commit']);
+
+        $ok = "Kode Item;Kode Gudang;Jumlah;Harga Pokok;Keterangan\nBRG-1;{$wh->kode};5;1000;\n";
+        $this->actingAs($this->admin)->post('/pengaturan/import-preview', ['file' => $this->csv($ok), 'entities' => ['saldo_item']]);
+        $prev = $this->actingAs($this->admin)->get('/pengaturan/import/saldo_item')->viewData('page')['props']['preview'];
+        $this->assertTrue($prev['can_commit']);
+        $this->actingAs($this->admin)->post('/pengaturan/import-commit', ['token' => $prev['token'], 'entities' => ['saldo_item']])->assertSessionHasNoErrors();
+
+        $item = Item::query()->where('kode', 'BRG-1')->firstOrFail();
+        $this->assertSame(1, \App\Models\InventoryDocument::query()->where('tipe', 'SALDO_AWAL')->count());
+        $this->assertEquals(5, app(\App\Services\StockMovementService::class)->onHand($item->id, $wh->id));
+
+        // Impor kedua ditolak karena saldo awal sudah ada.
+        $this->actingAs($this->admin)->post('/pengaturan/import-preview', ['file' => $this->csv($ok), 'entities' => ['saldo_item']]);
+        $prev = $this->actingAs($this->admin)->get('/pengaturan/import/saldo_item')->viewData('page')['props']['preview'];
+        $this->assertFalse($prev['can_commit']);
+    }
+
     public function test_commit_ditolak_bila_file_masih_berisi_error_dan_tidak_menulis_apa_pun(): void
     {
         $csv = self::ITEM_HEADER."BRG-1;Kopi;Umum;PCS;PCS;1;Barang;Tidak;1000;1500\nBRG-2;Rusak;Umum;XYZ;PCS;1;Barang;Tidak;1;2\n";
@@ -357,5 +386,18 @@ class PhaseEightBUtilitiesTest extends TestCase
         $this->assertNotNull(DatabaseConnection::query()->find($main->id));
         $this->assertTrue($res->isRedirection() || $res->status() >= 400);
         DB::connection()->getPdo();
+    }
+
+    public function test_pengaturan_database_menjalankan_vacuum_reindex_dan_dibatasi_izin(): void
+    {
+        $this->actingAs($this->admin)->get('/pengaturan/database')->assertOk()
+            ->assertInertia(fn ($p) => $p->component('Pengaturan/PengaturanDatabase')->has('info.database'));
+        foreach (['vacuum', 'vacuum_full', 'reindex'] as $aksi) {
+            $this->actingAs($this->admin)->post('/pengaturan/database', ['aksi' => $aksi])->assertSessionHasNoErrors();
+        }
+        $this->actingAs($this->admin)->post('/pengaturan/database', ['aksi' => 'hapus'])->assertSessionHasErrors('aksi');
+
+        $biasa = $this->userWith([], 'tanpaizin');
+        $this->actingAs($biasa)->get('/pengaturan/database')->assertForbidden();
     }
 }

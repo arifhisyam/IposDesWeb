@@ -448,7 +448,9 @@ class PurchasingService
                 }
             }
             $lines = $this->buildLines($d['lines']);
-            $total = round(array_sum(array_column($lines, 'subtotal')), 2);
+            $tot = $this->totals($lines, $d);
+            $total = round($tot['subtotal'] - $tot['potongan'] + $tot['pajak_nominal'] + $tot['biaya_lain'], 2);
+            $shares = self::allocatePotongan(array_column($lines, 'subtotal'), $tot['potongan']);
 
             // Cara pengembalian: potong hutang faktur (sisa yang melebihi hutang -> kas masuk), atau kas/bank masuk penuh.
             $cara = $d['cara_pengembalian'] ?? 'HUTANG';
@@ -467,10 +469,11 @@ class PurchasingService
                 'kantor' => $kantor, 'keterangan' => $d['keterangan'] ?? null, 'total' => $total,
                 'cara_pengembalian' => $cara, 'bank_id' => $cara === 'TRANSFER' ? ($d['bank_id'] ?? null) : null,
                 'potong_hutang' => $potong, 'kas_masuk' => $kasMasuk,
+                'potongan' => $tot['potongan'], 'pajak_persen' => $tot['pajak_persen'], 'pajak_nominal' => $tot['pajak_nominal'], 'biaya_lain' => $tot['biaya_lain'],
                 'created_by' => $userId, 'updated_by' => $userId,
             ]);
 
-            foreach ($lines as $l) {
+            foreach ($lines as $li => $l) {
                 $item = $l['item'];
                 $pi = null;
                 if ($l['ref_id']) {
@@ -484,7 +487,7 @@ class PurchasingService
                 if ($this->onHand($item->id, (int) $d['warehouse_id']) < $l['qty_base'] - 1e-6) {
                     $this->fail('lines', "Stok {$item->kode} tidak mencukupi untuk diretur.");
                 }
-                $this->applyAverageCost($item, $this->itemStock($item->id), -$l['qty_base'], -$l['subtotal']);
+                $this->applyAverageCost($item, $this->itemStock($item->id), -$l['qty_base'], -($l['subtotal'] - $shares[$li]));
 
                 $serials = null;
                 if ($item->is_serial) {
@@ -537,9 +540,11 @@ class PurchasingService
         DB::transaction(function () use ($ret) {
             $ret = PurchaseReturn::lockForUpdate()->findOrFail($ret->id);
             $added = [];
-            foreach ($ret->items()->with('item')->get() as $it) {
+            $retItems = $ret->items()->with('item')->get();
+            $shares = self::allocatePotongan($retItems->map(fn ($r) => (float) $r->subtotal)->all(), (float) $ret->potongan);
+            foreach ($retItems->values() as $ri => $it) {
                 $before = $this->itemStock($it->item_id) + ($added[$it->item_id] ?? 0);
-                $this->applyAverageCost($it->item, $before, (float) $it->qty_base, (float) $it->subtotal);
+                $this->applyAverageCost($it->item, $before, (float) $it->qty_base, (float) $it->subtotal - $shares[$ri]);
                 $added[$it->item_id] = ($added[$it->item_id] ?? 0) + (float) $it->qty_base;
                 if ($it->purchase_item_id) {
                     PurchaseItem::whereKey($it->purchase_item_id)->decrement('qty_retur_base', $it->qty_base);

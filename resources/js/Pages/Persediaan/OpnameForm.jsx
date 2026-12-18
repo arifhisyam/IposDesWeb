@@ -33,7 +33,7 @@ const fromStock = (it) => ({
  * Opname Stok (Persediaan/03): bandingkan stok sistem vs stok fisik per item di satu gudang,
  * hitung selisih lebih/kurang, simpan sebagai penyesuaian stok + jurnal selisih opname.
  */
-function Form({ title, base, document: doc, nextNumber, warehouses, accounts, opnameAccounts, defaultWarehouseId, currentUser, can }) {
+function Form({ title, base, document: doc, nextNumber, warehouses, accounts, opnameAccounts, defaultWarehouseId, currentUser, can, modelOpname = 'scan_simpan' }) {
     const { errors = {}, flash = {} } = usePage().props;
     const err = Object.values(errors)[0];
     const isNew = !doc;
@@ -52,6 +52,10 @@ function Form({ title, base, document: doc, nextNumber, warehouses, accounts, op
     const [busy, setBusy] = useState(false);
     const [loading, setLoading] = useState(false);
     const kodeRef = useRef(null);
+    const [gridMode, setGridMode] = useState(false);
+    const [scan, setScan] = useState({ kode: '', item: null, fisik: '' });
+    const [importOpen, setImportOpen] = useState(false);
+    const scanMode = isNew && modelOpname === 'scan_simpan' && !gridMode;
 
     const set = (k, v) => setH((p) => ({ ...p, [k]: v }));
     const patch = (i, p) => setLines((cur) => cur.map((l, x) => (x === i ? { ...l, ...p } : l)));
@@ -145,7 +149,110 @@ function Form({ title, base, document: doc, nextNumber, warehouses, accounts, op
         return () => window.removeEventListener('keydown', onKey);
     });
 
+
+    // ---- Model "Scan opname dan simpan" (iPos): satu item per simpan.
+    const scanFind = async () => {
+        const k = scan.kode.trim();
+        if (!k || !h.warehouse_id) return;
+        const res = await fetchJson(stockUrl(`&q=${encodeURIComponent(k)}`));
+        const exact = res.find((r) => r.kode.toLowerCase() === k.toLowerCase() || String(r.barcode || '').toLowerCase() === k.toLowerCase()) || (res.length === 1 ? res[0] : null);
+        if (!exact) { window.alert(res.length ? 'Kode tidak unik, gunakan kode item yang lengkap.' : 'Item tidak ditemukan.'); return; }
+        setScan({ kode: exact.kode, item: fromStock(exact), fisik: '' });
+    };
+    const scanSelisih = scan.item && scan.fisik !== '' ? Math.round((Number(scan.fisik) - scan.item.buku) * 100) / 100 : 0;
+    const scanSave = () => {
+        if (busy || !scan.item || scan.fisik === '') return window.alert('Isi Stok Fisik terlebih dahulu.');
+        if (scan.item.is_serial && scanSelisih !== 0) return window.alert('Item serial: gunakan model opname "Tampil semua barang" untuk mengisi Data Serial.');
+        router.post(base, { ...h, akun_kode: h.akun_kode || null, scan: 1, lines: [{ item_id: scan.item.item_id, fisik: Number(scan.fisik), keterangan: null, serials: [] }] },
+            { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false), onSuccess: () => { setScan({ kode: '', item: null, fisik: '' }); kodeRef.current?.focus(); } });
+    };
+    const importCsv = async (file) => {
+        const text = await file.text();
+        const rows = text.split(/\r?\n/).map((r) => r.split(/[;,\t]/).map((c) => c.replace(/^"|"$/g, '').trim())).filter((r) => r.length >= 2 && r[0]);
+        const data = rows.filter((r, i) => !(i === 0 && Number.isNaN(Number(String(r[1]).replace(',', '.')))));
+        let ok = 0;
+        for (const [kodeItem, fisik] of data) {
+            const res = await fetchJson(stockUrl(`&q=${encodeURIComponent(kodeItem)}`));
+            const it = res.find((r) => r.kode.toLowerCase() === kodeItem.toLowerCase());
+            if (!it) continue;
+            setLines((cur) => {
+                const f = fromStock(it);
+                f.fisik = Number(String(fisik).replace(',', '.'));
+                return cur.some((l) => l.item_id === it.id) ? cur.map((l) => (l.item_id === it.id ? { ...l, fisik: f.fisik } : l)) : [...cur, f];
+            });
+            ok += 1;
+        }
+        setImportOpen(false);
+        setGridMode(true);
+        window.alert(`${ok} dari ${data.length} baris berhasil diimpor. Periksa lalu klik Simpan.`);
+    };
+
     const activeSelisih = activeLine ? selisihOf(activeLine) : 0;
+
+
+    if (scanMode) {
+        const lab = 'w-[92px] text-right';
+        return (
+            <RibbonLayout title={`Opname Item : Scan opname dan simpan - i P o s 4.0.9.0`} initialRibbon="persediaan" activeWorkspaceTab={title}
+                shortcutHints="[Enter] : Berikut, [F11] : Simpan Opname, [CTRL+END] : Keluar">
+                <Head title={title} />
+                <div className="flex flex-1 flex-col overflow-hidden border border-[#b6c4d4] bg-[#f0f0f0] text-[12px] text-[#111827]">
+                    <div className="flex-1 space-y-[7px] overflow-auto px-3 pt-3">
+                        {(err || flash.success) && <div className={`font-semibold ${err ? 'text-[#b91c1c]' : 'text-[#166534]'}`}>{String(err || flash.success)}</div>}
+                        <div className="flex items-center gap-2"><label className={lab}>Tanggal :</label><input type="date" value={h.tanggal.slice(0, 10)} onChange={(e) => set('tanggal', `${e.target.value}T${h.tanggal.slice(11) || '00:00'}`)} className={`${box} w-[140px]`} />
+                            <span className="ml-3 text-[#dc2626]">Stok dihitung sampai tanggal = {h.tanggal.slice(8, 10)}/{h.tanggal.slice(5, 7)}/{h.tanggal.slice(0, 4)} 23.59.59</span></div>
+                        <div className="flex items-center gap-2"><label className={lab}>Kode Akun :</label>
+                            <select value={h.akun_kode} onChange={(e) => set('akun_kode', e.target.value)} className={`${box} w-[240px]`}><option value="">{opnameAccounts?.kurang ? `${opnameAccounts.kurang} (otomatis)` : '- otomatis -'}</option>{Object.entries(accounts).map(([k, n]) => <option key={k} value={k}>{k} - {n}</option>)}</select></div>
+                        <div className="flex items-center gap-2"><label className={lab}>Gudang :</label>
+                            <select value={h.warehouse_id} onChange={(e) => { set('warehouse_id', Number(e.target.value)); setScan({ kode: '', item: null, fisik: '' }); }} className={`${box} w-[140px]`}>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.kode}</option>)}</select></div>
+                        <div className="h-6" />
+                        <div className="flex items-center gap-2"><label className={lab}>Kode Item :</label>
+                            <input ref={kodeRef} autoFocus value={scan.kode} onChange={(e) => setScan({ kode: e.target.value, item: null, fisik: '' })} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); scanFind(); } }} className={`${box} w-[160px]`} />
+                            <input readOnly value={scan.item?.kode || ''} className={`${box} w-[260px] bg-[#e9edf2]`} /></div>
+                        <div className="flex items-center gap-2"><label className={lab}>Nama Item :</label><input readOnly value={scan.item?.nama || ''} className={`${box} w-[422px] bg-[#e9edf2]`} /></div>
+                        <div className="flex items-center gap-2"><label className={lab}>Satuan :</label><input readOnly value={scan.item?.satuan || ''} className={`${box} w-[140px] bg-[#e9edf2]`} /></div>
+                        <div className="h-2" />
+                        <div className="flex items-center gap-2"><label className={lab}>Buku :</label><input readOnly value={fmt(scan.item?.buku || 0)} className={`${box} w-[140px] bg-[#e9edf2] text-right`} /></div>
+                        <div className="flex items-center gap-2"><label className={lab}>Fisik :</label>
+                            <input type="number" disabled={!scan.item} value={scan.fisik} onChange={(e) => setScan((p) => ({ ...p, fisik: e.target.value }))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); scanSave(); } }} className={`${box} w-[140px] text-right`} /></div>
+                        <div className="flex items-center gap-2"><label className={lab}>Selisih :</label><input readOnly value={fmt(scanSelisih)} className={`${box} w-[140px] bg-[#e9edf2] text-right`} /></div>
+                        <div className="space-y-1.5 pt-1">
+                            <button type="button" onClick={scanSave} disabled={busy || !scan.item} className="win-btn flex h-[28px] w-[140px] items-center justify-center gap-2 rounded-[2px] disabled:opacity-50"><img src={BITMAPS.simpan} alt="" className="h-4 w-4" />Simpan Opname</button><br />
+                            <button type="button" disabled className="win-btn h-[28px] w-[140px] rounded-[2px] opacity-50">Data Serial</button>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2 border-t border-[#c5cfd9] px-2 py-2">
+                        <button type="button" onClick={() => router.visit(base)} className="win-btn h-[28px] rounded-[2px] px-3">Tampil data Opname</button>
+                        <button type="button" onClick={() => setImportOpen(true)} className="win-btn h-[28px] rounded-[2px] px-3">Import Excel</button>
+                        <button type="button" onClick={() => setGridMode(true)} className="win-btn h-[28px] rounded-[2px] px-3" title="Isi opname banyak item sekaligus">Mode Daftar</button>
+                        <div className="ml-auto"><button type="button" onClick={() => closeWorkspaceTab(title)} className="win-btn flex h-[28px] w-[104px] items-center justify-center gap-2 rounded-[2px]"><img src={BITMAPS.tutup} alt="" className="h-4 w-4" />Tutup</button></div>
+                    </div>
+                </div>
+                {importOpen && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+                        <div className="w-[470px] border border-[#6b7280] bg-[#f0f0f0] text-[12px] shadow-xl">
+                            <div className="win-titlebar flex h-7 items-center px-2">Import Item dari Excel</div>
+                            <div className="space-y-2 p-3">
+                                <div className="font-bold">IMPORT DATA OPNAME DATASHEET</div>
+                                <p>Import Data Opname berfungsi untuk menyesuaikan data stok dari file ke Program.</p>
+                                <ol className="list-decimal pl-5">
+                                    <li>Kolom pada file: Kode Item dan Fisik (CSV, pemisah titik koma / koma).</li>
+                                    <li>Data disesuaikan dengan gudang yang dipilih.</li>
+                                    <li>BACKUP DATA sebelum memulai import.</li>
+                                </ol>
+                                <p className="text-center text-[15px] font-bold text-[#dc2626]">PASTIKAN ANDA SUDAH MEMBACKUP DATA SEBELUM IMPORT/UPDATE.</p>
+                                <input type="file" accept=".csv,.txt" onChange={(e) => e.target.files?.[0] && importCsv(e.target.files[0])} className="w-full" />
+                                <div className="flex justify-between pt-1">
+                                    <a href={`data:text/csv;charset=utf-8,${encodeURIComponent('Kode Item;Fisik\r\n')}`} download="contoh-opname.csv" className="win-btn flex h-[28px] items-center rounded-[2px] px-3">Contoh File</a>
+                                    <button type="button" onClick={() => setImportOpen(false)} className="win-btn h-[28px] w-[100px] rounded-[2px]">Tutup</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+            </RibbonLayout>
+        );
+    }
 
     return (
         <RibbonLayout title={`${title} - i P o s 4.0.9.0`} initialRibbon="persediaan" activeWorkspaceTab={title}

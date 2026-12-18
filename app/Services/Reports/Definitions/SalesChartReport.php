@@ -64,7 +64,7 @@ class SalesChartReport extends ReportDefinition
             ],
             default => array_merge($this->bulanTahun(), [
                 ['name' => 'rentang', 'label' => 'Tanggal', 'type' => 'select', 'default' => 'bulan',
-                    'options' => [['bulan', '1 Bulan (per tanggal)'], ['jam', 'Per Jam']]],
+                    'options' => array_merge([['bulan', '1 Bulan'], ['jam', 'Per Jam (1 Bulan)']], array_map(fn ($d) => [(string) $d, (string) $d], range(1, 31)))],
             ]),
         };
     }
@@ -180,9 +180,15 @@ class SalesChartReport extends ReportDefinition
     private function kedatangan(array $f): ReportResult
     {
         [$from, $to] = $this->monthRange($f);
+        $rentang = (string) ($f['rentang'] ?? 'bulan');
+        $hari = ctype_digit($rentang) ? max(1, min((int) $rentang, $from->daysInMonth)) : null;
+        if ($hari !== null) {
+            $from = $from->copy()->day($hari);
+            $to = $from->copy();
+        }
         $base = $this->salesBase()->whereDate('d.tanggal', '>=', $from->toDateString())->whereDate('d.tanggal', '<=', $to->toDateString());
 
-        if (($f['rentang'] ?? 'bulan') === 'jam') {
+        if ($rentang === 'jam' || $hari !== null) {
             $buckets = array_fill(0, 24, ['transaksi' => 0, 'pelanggan' => []]);
             foreach ($base->get(['d.created_at', 'd.customer_id']) as $r) {
                 $h = (int) Carbon::parse($r->created_at)->format('G');
@@ -193,7 +199,7 @@ class SalesChartReport extends ReportDefinition
             foreach ($buckets as $h => $b) {
                 $rows[] = ['label' => sprintf('%02d:00', $h), 'transaksi' => $b['transaksi'], 'pelanggan' => count($b['pelanggan'])];
             }
-            $title = 'Kedatangan Pelanggan per Jam, '.$from->translatedFormat('F Y');
+            $title = 'Kedatangan Pelanggan per Jam, '.($hari !== null ? $from->format('d/m/Y') : $from->translatedFormat('F Y'));
         } else {
             $data = $base->groupBy('d.tanggal')->get(['d.tanggal', DB::raw('COUNT(*) as transaksi'), DB::raw('COUNT(DISTINCT d.customer_id) as pelanggan')])
                 ->mapWithKeys(fn ($r) => [substr((string) $r->tanggal, 0, 10) => $r]);
@@ -206,7 +212,7 @@ class SalesChartReport extends ReportDefinition
         }
 
         return ReportResult::table([
-            ['key' => 'label', 'label' => ($f['rentang'] ?? 'bulan') === 'jam' ? 'Jam' : 'Tanggal', 'type' => 'text'],
+            ['key' => 'label', 'label' => ($rentang === 'jam' || $hari !== null) ? 'Jam' : 'Tanggal', 'type' => 'text'],
             ['key' => 'transaksi', 'label' => 'Jumlah Transaksi', 'type' => 'int', 'sum' => true],
             ['key' => 'pelanggan', 'label' => 'Jumlah Pelanggan', 'type' => 'int', 'sum' => true],
         ], $rows)->withChart(['type' => 'bar', 'title' => $title, 'labels' => array_column($rows, 'label'), 'series' => [['name' => 'Jumlah Transaksi', 'data' => array_column($rows, 'transaksi')]]]);

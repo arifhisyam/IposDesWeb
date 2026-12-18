@@ -27,7 +27,7 @@ class SalesLookupController extends Controller
             ->where(fn ($w) => $w->where('kode', 'like', "%{$k}%")->orWhere('barcode', 'like', "%{$k}%")->orWhere('nama', 'like', "%{$k}%"))
             ->orderBy('kode')
             ->limit(20)
-            ->get(['id', 'kode', 'barcode', 'nama', 'tipe', 'base_unit_id', 'harga_jual_default', 'tiered_discount', 'is_serial', 'image_path', 'price_mode', 'poin_tukar']);
+            ->get(['id', 'kode', 'barcode', 'nama', 'tipe', 'base_unit_id', 'harga_jual_default', 'tiered_discount', 'is_serial', 'image_path', 'price_mode', 'poin_tukar', 'harga_pokok']);
 
         return $items->map(function ($i) use ($pricing, $customerGroupId, $customer, $svc, $warehouseId) {
             $units = DB::table('item_units')

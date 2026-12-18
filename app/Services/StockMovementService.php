@@ -245,11 +245,11 @@ class StockMovementService
     public function mutationSummary(Carbon $from, Carbon $to, ?int $warehouseId = null, ?string $keyword = null, bool $onlyMoving = false): Collection
     {
         $items = Item::query()
-            ->with('baseUnit:id,kode')
+            ->with(['baseUnit:id,kode', 'itemType:id,nama'])
             ->whereNotIn('tipe', ['jasa', 'non_inventory'])
             ->when($keyword, fn ($q) => $q->where(fn ($w) => $w->where('kode', 'like', "%{$keyword}%")->orWhere('nama', 'like', "%{$keyword}%")))
             ->orderBy('kode')
-            ->get(['id', 'kode', 'nama', 'base_unit_id', 'harga_pokok', 'warehouse_id', 'stok_awal']);
+            ->get(['id', 'kode', 'nama', 'base_unit_id', 'item_type_id', 'rak', 'harga_pokok', 'warehouse_id', 'stok_awal']);
 
         $agg = fn ($q) => $q->when($warehouseId !== null, fn ($w) => $w->where('warehouse_id', $warehouseId))
             ->groupBy('item_id')
@@ -273,6 +273,9 @@ class StockMovementService
                 'kode' => $item->kode,
                 'nama' => $item->nama,
                 'satuan' => $item->baseUnit?->kode,
+                'jenis_id' => $item->item_type_id,
+                'jenis' => $item->itemType?->nama,
+                'rak' => $item->rak,
                 'stok_awal' => round($awal, 2),
                 'masuk' => round($masuk, 2),
                 'keluar' => round($keluar, 2),
@@ -295,7 +298,7 @@ class StockMovementService
             ->orderBy('kode')->get(['id', 'kode']);
 
         $items = Item::query()
-            ->with(['baseUnit:id,kode', 'supplier:id,kode,nama'])
+            ->with(['baseUnit:id,kode', 'supplier:id,kode,nama', 'itemType:id,nama'])
             ->where('is_active', true)
             ->whereNotIn('tipe', ['jasa', 'non_inventory'])
             ->where('stok_minimum', '>', 0)
@@ -314,6 +317,8 @@ class StockMovementService
                         'kode' => $item->kode,
                         'nama' => $item->nama,
                         'satuan' => $item->baseUnit?->kode,
+                        'jenis_id' => $item->item_type_id,
+                        'jenis' => $item->itemType?->nama,
                         'warehouse_id' => $wh->id,
                         'gudang' => $wh->kode,
                         'supplier_id' => $item->supplier_id,

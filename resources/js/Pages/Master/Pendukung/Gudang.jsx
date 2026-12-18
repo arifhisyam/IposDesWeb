@@ -5,6 +5,7 @@ import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 export default function Gudang({ rows = [], filters = {} }) {
     return (
         <SupportingCrudPage
+            hideSearch
             title="Dept / Gudang"
             tabTitle="Dept/Gudang"
             baseUrl="/master/gudang"

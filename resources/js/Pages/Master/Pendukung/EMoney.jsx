@@ -5,6 +5,7 @@ import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 export default function EMoney({ rows = [], filters = {} }) {
     return (
         <SupportingCrudPage
+            hideSearch
             title="E-Money"
             baseUrl="/master/emoney"
             rows={rows}

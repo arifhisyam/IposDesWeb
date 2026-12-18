@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import RibbonLayout from '../../../Components/Desktop/RibbonLayout';
 import { BITMAPS } from '../../../Components/Desktop/AssetMap';
+import DesktopModal from '../../../Components/Desktop/DesktopModal';
+import DesktopConfirm from '../../../Components/Desktop/DesktopConfirm';
 
 export default function PointPelanggan({ setting = {} }) {
     const { flash } = usePage().props;
@@ -20,9 +22,37 @@ export default function PointPelanggan({ setting = {} }) {
         keterangan_potongan: setting.keterangan_potongan || '',
     });
 
+    const [previewText, setPreviewText] = useState(null);
+    const [confirmClose, setConfirmClose] = useState(false);
     const isGift = data.mode === 'gift';
     const isDiscount = data.mode === 'discount';
     const isNone = data.mode === 'none';
+
+    const fmtTgl = (v) => (v ? v.split('-').reverse().join('/') : '');
+    const buildPreview = () => {
+        const nom = (n) => Number(n || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 });
+        if (data.mode === 'gift') {
+            return String(data.keterangan_hadiah || '')
+                .replaceAll('[PNT]', 'PNT-0001').replaceAll('[MPD]', fmtTgl(data.periode_dari)).replaceAll('[MPS]', fmtTgl(data.periode_sampai))
+                .replaceAll('[TTD]', fmtTgl(data.tukar_dari)).replaceAll('[TTS]', fmtTgl(data.tukar_sampai)).replaceAll('[TOP]', '0');
+        }
+        if (data.mode === 'discount') {
+            const sampai = new Date(Date.now() + Number(data.masa_berlaku_hari || 0) * 86400000).toISOString().slice(0, 10);
+            return String(data.keterangan_potongan || '')
+                .replaceAll('[PNT]', nom(data.nilai_tukar_per_point)).replaceAll('[TBP]', fmtTgl(sampai))
+                .replaceAll('[MPD]', fmtTgl(data.periode_dari)).replaceAll('[MPS]', fmtTgl(data.periode_sampai)).replaceAll('[TOP]', '0');
+        }
+        return '';
+    };
+    // Seperti iPos: Preview menyimpan pengaturan lebih dulu, lalu menampilkan contoh teks cetak.
+    const handlePreview = () => put('/master/point-pelanggan', { preserveScroll: true, onSuccess: () => setPreviewText(buildPreview()) });
+
+    // Seperti iPos: Tutup Point menyimpan pengaturan, lalu menanyakan konfirmasi sebelum mengambil semua point.
+    const handleTutupPoint = () => put('/master/point-pelanggan', { preserveScroll: true, onSuccess: () => setConfirmClose(true) });
+    const doTutupPoint = () => {
+        setConfirmClose(false);
+        router.post('/master/point-pelanggan/tutup', {}, { preserveScroll: true });
+    };
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -238,6 +268,20 @@ export default function PointPelanggan({ setting = {} }) {
                             </button>
                             <button
                                 type="button"
+                                onClick={handlePreview}
+                                className="win-btn flex h-[28px] items-center gap-1.5 rounded-[2px] px-3"
+                            >
+                                <span>Preview</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleTutupPoint}
+                                className="win-btn flex h-[28px] items-center gap-1.5 rounded-[2px] px-3"
+                            >
+                                <span>Tutup Point</span>
+                            </button>
+                            <button
+                                type="button"
                                 onClick={() => router.visit('/')}
                                 className="win-btn flex h-[28px] items-center gap-1.5 rounded-[2px] px-3"
                             >
@@ -248,6 +292,20 @@ export default function PointPelanggan({ setting = {} }) {
                     </form>
                 </div>
             </div>
+            <DesktopConfirm
+                open={confirmClose}
+                message="Proses Tutup Point akan otomatis mengambil semua point pelanggan, apakah akan dilanjutkan ?"
+                onYes={doTutupPoint}
+                onNo={() => setConfirmClose(false)}
+            />
+            <DesktopModal open={previewText !== null} onClose={() => setPreviewText(null)} title="Preview Point" widthClass="w-[420px]">
+                <div className="space-y-3 p-4 text-[12px]">
+                    <div className="min-h-[60px] whitespace-pre-wrap">{previewText || '(Tidak ada keterangan untuk mode point ini)'}</div>
+                    <div className="flex justify-end">
+                        <button type="button" autoFocus onClick={() => setPreviewText(null)} className="win-btn h-[26px] rounded-[2px] px-4">OK</button>
+                    </div>
+                </div>
+            </DesktopModal>
         </RibbonLayout>
     );
 }

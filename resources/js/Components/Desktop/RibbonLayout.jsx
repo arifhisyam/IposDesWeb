@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { BITMAPS } from './AssetMap';
 
@@ -113,7 +113,6 @@ const DEFAULT_RIBBON_TABS = [
                 items: [
                     { key: 'bayar-hutang', label: 'Daftar Pembayaran', icon: BITMAPS.info, large: true, perm: 'pembelian.bayar_hutang' },
                     { key: 'status-bg', label: 'Status Lunas BG/Cek', icon: BITMAPS.statusBg ?? BITMAPS.info, large: true, perm: 'pembelian.bayar_hutang' },
-                    { key: 'saldo-hutang', label: 'Saldo Awal Hutang', icon: BITMAPS.supplier, large: true, perm: 'pembelian.bayar_hutang' },
                 ],
             },
             {
@@ -128,30 +127,34 @@ const DEFAULT_RIBBON_TABS = [
         groups: [
             {
                 title: 'Pesanan',
-                items: [{ key: 'so', label: 'Pesanan Penjualan', icon: BITMAPS.penjualan, large: true, perm: 'penjualan.so' }],
+                items: [{ key: 'so', label: 'Pesanan Penjualan', icon: BITMAPS.pesanan, large: true, perm: 'penjualan.so' }],
             },
             {
                 title: 'Penjualan',
                 items: [
                     { key: 'jual', label: 'Daftar Penjualan', icon: BITMAPS.penjualan, large: true, perm: 'penjualan.transaksi' },
                     { key: 'kasir', label: 'Penjualan Kasir', icon: BITMAPS.kasir, large: true, perm: 'penjualan.kasir' },
-                    { key: 'history-harga-jual', label: 'History Harga Jual', icon: BITMAPS.history ?? BITMAPS.kartuStok, large: true, perm: 'penjualan.history_harga' },
+                    { key: 'history-harga-jual', label: 'History Harga Jual', icon: BITMAPS.history, large: true, perm: 'penjualan.history_harga' },
                 ],
             },
             {
                 title: 'Bayar Piutang',
                 items: [
-                    { key: 'bayar-piutang', label: 'Daftar Pembayaran', icon: BITMAPS.info, large: true, perm: 'penjualan.bayar_piutang' },
-                    { key: 'status-bg-piutang', label: 'Status Lunas BG/Cek', icon: BITMAPS.statusBg ?? BITMAPS.info, large: true, perm: 'penjualan.bayar_piutang' },
+                    { key: 'bayar-piutang', label: 'Daftar Pembayaran', icon: BITMAPS.bayarPiutang, large: true, perm: 'penjualan.bayar_piutang' },
+                    { key: 'status-bg-piutang', label: 'Status Lunas BG/Cek', icon: BITMAPS.statusBg, large: true, perm: 'penjualan.bayar_piutang' },
                 ],
             },
             {
-                title: 'Retur & Point',
-                items: [
-                    { key: 'retur-jual', label: 'Retur Penjualan', icon: BITMAPS.kembali, large: true, perm: 'penjualan.retur' },
-                    { key: 'point-transaksi', label: 'Point Penjualan', icon: BITMAPS.pointPelanggan, large: true, perm: 'penjualan.point' },
-                    { key: 'faktur-pajak', label: 'Ekspor CSV Pajak', icon: BITMAPS.datasheet, large: true, perm: 'penjualan.transaksi' },
-                ],
+                title: 'Retur',
+                items: [{ key: 'retur-jual', label: 'Retur Penjualan', icon: BITMAPS.returJual, large: true, perm: 'penjualan.retur' }],
+            },
+            {
+                title: 'Point',
+                items: [{ key: 'point-transaksi', label: 'Point Penjualan', icon: BITMAPS.pointJual, large: true, perm: 'penjualan.point' }],
+            },
+            {
+                title: 'Pajak',
+                items: [{ key: 'faktur-pajak', label: 'Ekspor CSV Faktur Pajak Keluaran', icon: BITMAPS.excelBesar, large: true, perm: 'penjualan.transaksi', plainDeny: true }],
             },
         ],
     },
@@ -186,11 +189,8 @@ const DEFAULT_RIBBON_TABS = [
         label: 'Akuntansi',
         groups: [
             {
-                title: 'Akun & Jurnal',
-                items: [
-                    { key: 'perkiraan', label: 'Daftar Perkiraan', icon: BITMAPS.perkiraan, large: true, perm: 'akuntansi.perkiraan' },
-                    { key: 'jurnal', label: 'Daftar Jurnal', icon: BITMAPS.jurnal, large: true, perm: 'akuntansi.jurnal' },
-                ],
+                title: 'Data Perkiraan',
+                items: [{ key: 'perkiraan', label: 'Daftar Perkiraan', icon: BITMAPS.perkiraan, large: true, perm: 'akuntansi.perkiraan' }],
             },
             {
                 title: 'Kas',
@@ -201,12 +201,16 @@ const DEFAULT_RIBBON_TABS = [
                 ],
             },
             {
-                title: 'Saldo Awal & Setting',
+                title: 'Akuntansi',
+                items: [{ key: 'jurnal', label: 'Daftar Jurnal', icon: BITMAPS.jurnal, large: true, perm: 'akuntansi.jurnal' }],
+            },
+            {
+                title: 'Pengaturan',
                 items: [
-                    { key: 'saldo-awal-perkiraan', label: 'Saldo Awal Perkiraan', icon: BITMAPS.saldoAwal, large: true, perm: 'akuntansi.saldo_awal' },
-                    { key: 'saldo-awal-piutang', label: 'Saldo Awal Piutang', icon: BITMAPS.pelanggan, large: true, perm: 'akuntansi.saldo_awal' },
-                    { key: 'saldo-hutang', label: 'Saldo Awal Hutang', icon: BITMAPS.supplier, large: true, perm: 'pembelian.bayar_hutang' },
-                    { key: 'setting-perkiraan', label: 'Setting Perkiraan', icon: BITMAPS.pengaturan, large: true, perm: 'akuntansi.setting' },
+                    { key: 'saldo-awal-perkiraan', label: 'Saldo Awal Perkiraan', icon: BITMAPS.saldoAwal, perm: 'akuntansi.saldo_awal' },
+                    { key: 'saldo-hutang', label: 'Saldo Awal Hutang', icon: BITMAPS.supplier, perm: 'pembelian.bayar_hutang' },
+                    { key: 'saldo-awal-piutang', label: 'Saldo Awal Piutang', icon: BITMAPS.pelanggan, perm: 'akuntansi.saldo_awal' },
+                    { key: 'setting-perkiraan', label: 'Setting Perkiraan', icon: BITMAPS.pengaturan, perm: 'akuntansi.setting' },
                 ],
             },
         ],
@@ -260,6 +264,7 @@ const DEFAULT_RIBBON_TABS = [
                         lap('retur-penjualan', 'Retur Penjualan', OP),
                         lap('penjualan-per-item', 'Penjualan per Item', OP),
                         lap('retur-penjualan-per-item', 'Retur Penjualan per Item', OP),
+                        lap('penjualan-per-supplier', 'Penjualan per Supplier', OP),
                         lap('penjualan-wilayah', 'Penjualan per Wilayah Pelanggan', OP),
                         lap('penjualan-wilayah-jenis-merek', 'Penjualan per Wilayah Jenis Merek', OP),
                         lap('komisi-sales', 'Komisi Sales', OP),
@@ -390,8 +395,8 @@ const DEFAULT_RIBBON_TABS = [
                     ]),
                     menuBtn('Ke Excel', BITMAPS.excelBig ?? BITMAPS.excel, [
                         { key: 'export-item', label: 'Export Data Item ke Excel', perm: 'pengaturan.export' },
-                        { key: 'export-supplier', label: 'Export Data Supplier ke Excel', perm: 'pengaturan.export', url: '/pengaturan/export/item' },
-                        { key: 'export-pelanggan', label: 'Export Data Pelanggan ke Excel', perm: 'pengaturan.export', url: '/pengaturan/export/item' },
+                        { key: 'export-supplier', label: 'Export Data Supplier ke Excel', perm: 'pengaturan.export', url: '/pengaturan/export/mitra/supplier' },
+                        { key: 'export-pelanggan', label: 'Export Data Pelanggan ke Excel', perm: 'pengaturan.export', url: '/pengaturan/export/mitra/pelanggan' },
                     ]),
                     { key: 'import-lama', label: 'Dari Program Lama', icon: BITMAPS.database, large: true, perm: 'pengaturan.import' },
                 ],
@@ -403,7 +408,7 @@ const DEFAULT_RIBBON_TABS = [
                     { key: 'restore', label: 'Restore Database', icon: BITMAPS.databaseNew, large: true, perm: 'pengaturan.restore' },
                     { key: 'kosongkan-data', label: 'Kosongkan Data', icon: BITMAPS.databaseSmall, perm: 'pengaturan.kosongkan', url: '/pengaturan/kosongkan-data' },
                     { key: 'kosongkan-data-pindah-saldo', label: 'Kosongkan Data Pindah Saldo', icon: BITMAPS.databaseSmall, perm: 'pengaturan.restore' },
-                    { key: 'database', label: 'Pengaturan DB', icon: BITMAPS.databaseSearch },
+                    { key: 'database', label: 'Pengaturan DB', icon: BITMAPS.databaseSearch, perm: 'pengaturan.database' },
                 ],
             },
         ],
@@ -442,11 +447,21 @@ function clearTabs() {
     }
 }
 
-/** Pastikan "Menu Utama" selalu pertama dan tab aktif tercatat dengan URL terbarunya. */
-function syncTabs(prev, label, url) {
+/**
+ * Pastikan "Menu Utama" selalu pertama dan tab aktif tercatat dengan URL terbarunya.
+ * `before`: tab pendamping yang dibuka sebelum tab aktif bila belum ada (mis. Daftar Kasir sebelum Kasir).
+ */
+function syncTabs(prev, label, url, before = []) {
     let list = prev.filter((t) => t && t.label);
     if (!list.some((t) => t.label === HOME_TAB.label)) {
         list = [HOME_TAB, ...list];
+    }
+    if (!list.some((t) => t.label === label)) {
+        before.forEach((t) => {
+            if (t?.label && !list.some((x) => x.label === t.label)) {
+                list = [...list, { label: t.label, url: t.url }];
+            }
+        });
     }
     const target = label === HOME_TAB.label ? HOME_TAB.url : url;
     return list.some((t) => t.label === label)
@@ -454,8 +469,25 @@ function syncTabs(prev, label, url) {
         : [...list, { label, url: target }];
 }
 
-/** Menutup tab kerja (tombol Tutup / tanda ×) lalu pindah ke tab sebelumnya. */
-export function closeWorkspaceTab(label) {
+let unsavedGuard = null;
+
+/**
+ * Daftarkan form yang punya perubahan belum disimpan. Saat tab ditutup dan `dirty`, tampil konfirmasi
+ * "Maaf Data belum selesai disimpan..." (Ya / Tidak / Batal) seperti iPos.
+ */
+export function useUnsavedGuard(label, dirty, save) {
+    const ref = useRef({ dirty, save });
+    ref.current = { dirty, save };
+    useEffect(() => {
+        const guard = { label, get: () => ref.current };
+        unsavedGuard = guard;
+        return () => {
+            if (unsavedGuard === guard) unsavedGuard = null;
+        };
+    }, [label]);
+}
+
+function doCloseWorkspaceTab(label) {
     const tabs = syncTabs(loadTabs(), label, '/');
     const idx = tabs.findIndex((t) => t.label === label);
     if (label === HOME_TAB.label || idx < 1) {
@@ -465,6 +497,16 @@ export function closeWorkspaceTab(label) {
     const next = tabs.filter((t) => t.label !== label);
     saveTabs(next);
     router.visit(next[idx - 1]?.url || '/');
+}
+
+/** Menutup tab kerja (tombol Tutup / tanda ×) lalu pindah ke tab sebelumnya. */
+export function closeWorkspaceTab(label) {
+    if (unsavedGuard && unsavedGuard.label === label && unsavedGuard.get().dirty) {
+        const g = unsavedGuard.get();
+        window.dispatchEvent(new CustomEvent('ipos:unsaved', { detail: { save: g.save, proceed: () => doCloseWorkspaceTab(label) } }));
+        return;
+    }
+    doCloseWorkspaceTab(label);
 }
 
 /**
@@ -481,10 +523,17 @@ export default function RibbonLayout({
     shortcutHints = '',
     initialRibbon = 'master',
     onMenuSelect = null,
+    companionTabs = [],
     children,
 }) {
     const page = usePage();
     const pageProps = page.props || {};
+    const [unsaved, setUnsaved] = useState(null);
+    useEffect(() => {
+        const on = (e) => setUnsaved(e.detail);
+        window.addEventListener('ipos:unsaved', on);
+        return () => window.removeEventListener('ipos:unsaved', on);
+    }, []);
     const pageUrl = page.url || '/';
     const authUser = pageProps.auth?.user;
     const permissions = pageProps.auth?.permissions || {};
@@ -498,13 +547,26 @@ export default function RibbonLayout({
     // Judul jendela seragam: '<nama layar> - i P o s 4.0.9.0'; tanpa title eksplisit pakai nama tab kerja aktif.
     const windowTitle = `${(title || '').split(' - i P o s')[0].trim() || activeWorkspaceTab} - i P o s 4.0.9.0`;
     const [activeRibbon, setActiveRibbon] = useState(initialRibbon);
-    const [collapsed, setCollapsed] = useState(false);
+    // Status ribbon dipertahankan antar halaman (sessionStorage) supaya tidak menutup sendiri saat berpindah menu.
+    const [collapsed, setCollapsedRaw] = useState(() => {
+        try {
+            const saved = window.sessionStorage.getItem('ribbonCollapsed');
+            if (saved !== null) return saved === '1';
+        } catch (e) { /* abaikan */ }
+        return Boolean(!pageProps.auth?.user?.user_group?.is_super_admin && pageProps.auth?.permissions?.['menu.kasir']?.view);
+    });
+    const setCollapsed = (v) => setCollapsedRaw((prev) => {
+        const next = typeof v === 'function' ? v(prev) : v;
+        try { window.sessionStorage.setItem('ribbonCollapsed', next ? '1' : '0'); } catch (e) { /* abaikan */ }
+        return next;
+    });
+    const [denied, setDenied] = useState(null);
     const [openMenu, setOpenMenu] = useState(null);
-    const [tabs, setTabs] = useState(() => syncTabs(loadTabs(), activeWorkspaceTab, pageUrl));
+    const [tabs, setTabs] = useState(() => syncTabs(loadTabs(), activeWorkspaceTab, pageUrl, companionTabs));
 
     useEffect(() => {
         setTabs((prev) => {
-            const next = syncTabs(prev, activeWorkspaceTab, pageUrl);
+            const next = syncTabs(prev, activeWorkspaceTab, pageUrl, companionTabs);
             saveTabs(next);
             return next;
         });
@@ -522,7 +584,9 @@ export default function RibbonLayout({
     const visibleRibbonTabs = DEFAULT_RIBBON_TABS.filter(
         (t) => !authUser || isSuper || !hasMenuConfig || permissions[`menu.${t.id}`]?.view,
     );
-    const currentRibbon = visibleRibbonTabs.find((t) => t.id === activeRibbon) || visibleRibbonTabs[0] || DEFAULT_RIBBON_TABS[0];
+    // Semua "Tampil Menu" dimatikan (mis. user KASIR iPos): ribbon kosong, hanya tombol aplikasi & tab kerja.
+    const noRibbon = visibleRibbonTabs.length === 0;
+    const currentRibbon = visibleRibbonTabs.find((t) => t.id === activeRibbon) || visibleRibbonTabs[0] || null;
 
     const canAccessItem = (item) => {
         if (!item.perm || !authUser) {
@@ -536,7 +600,7 @@ export default function RibbonLayout({
 
     const ROUTE_MAP = {
         home: '/',
-        database: '/database-connection',
+        database: '/pengaturan/database',
         'daftar-item': '/master/item',
         'item-baru': '/master/item/baru',
         'kartu-stok': '/master/kartu-stok',
@@ -594,7 +658,7 @@ export default function RibbonLayout({
         'item-keluar': '/persediaan/item-keluar',
         transfer: '/persediaan/transfer',
         opname: '/persediaan/opname',
-        'saldo-awal': '/persediaan/saldo-awal',
+        'saldo-awal': '/persediaan/saldo-awal/baru',
         'stok-minimum': '/persediaan/stok-minimum',
         mutasi: '/persediaan/mutasi',
         perkiraan: '/akuntansi/perkiraan',
@@ -609,6 +673,18 @@ export default function RibbonLayout({
         'saldo-awal-piutang': '/akuntansi/saldo-awal-piutang',
     };
 
+    // F1 = tampil/sembunyikan ribbon (seperti iPos).
+    useEffect(() => {
+        const onKey = (e) => {
+            if (e.key === 'F1') {
+                e.preventDefault();
+                setCollapsed((v) => !v);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
     const toggleMenu = (item, el) => {
         if (openMenu?.key === item.key) {
             setOpenMenu(null);
@@ -619,6 +695,10 @@ export default function RibbonLayout({
     };
 
     const handleItemClick = (item) => {
+        if (item.perm && !canAccessItem(item)) {
+            setDenied(item.plainDeny ? 'plain' : 'otorisasi');
+            return;
+        }
         if (onMenuSelect) {
             onMenuSelect(item.key, item);
             return;
@@ -638,6 +718,22 @@ export default function RibbonLayout({
 
     return (
         <div data-theme={pageProps.theme || 'classic_blue'} className="flex h-screen w-screen flex-col overflow-hidden bg-[#f0f0f0] text-[12px] text-[#1f2937]">
+            {unsaved && (
+                <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/20">
+                    <div className="w-[380px] border border-[#6b7280] bg-[#f0f0f0] shadow-lg">
+                        <div className="win-titlebar flex h-7 items-center px-2 text-[12px]">Program Toko iPos</div>
+                        <div className="flex gap-3 p-4 text-[12px]">
+                            <span className="text-[26px] text-[#2563eb]">?</span>
+                            <p>Maaf Data belum selesai disimpan.<br />Apakah perubahan terakhir akan disimpan ?</p>
+                        </div>
+                        <div className="flex justify-center gap-2 pb-3">
+                            <button type="button" autoFocus className="win-btn h-[26px] w-[80px] rounded-[2px]" onClick={() => { const u = unsaved; setUnsaved(null); u.save?.(); }}>Ya</button>
+                            <button type="button" className="win-btn h-[26px] w-[80px] rounded-[2px]" onClick={() => { const u = unsaved; setUnsaved(null); u.proceed(); }}>Tidak</button>
+                            <button type="button" className="win-btn h-[26px] w-[80px] rounded-[2px]" onClick={() => setUnsaved(null)}>Batal</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             {/* Top Window Title + Ribbon Tabs */}
             <header className="win-ribbon-bar shrink-0">
                 <div className="relative flex h-7 items-center px-1.5">
@@ -651,7 +747,7 @@ export default function RibbonLayout({
                     </button>
 
                     <nav className="ml-2 flex items-end gap-0.5 self-end">
-                        {visibleRibbonTabs.map((tab) => {
+                        {visibleRibbonTabs.length > 1 && visibleRibbonTabs.map((tab) => {
                             const isActive = tab.id === activeRibbon && !collapsed;
                             return (
                                 <button
@@ -689,19 +785,19 @@ export default function RibbonLayout({
                                 <span className="hidden sm:inline">Logout</span>
                             </button>
                         )}
-                        <button
+                        {!noRibbon && <button
                             type="button"
                             onClick={() => setCollapsed((v) => !v)}
                             title={collapsed ? 'Tampilkan Ribbon' : 'Sembunyikan Ribbon'}
                             className="flex h-5 w-5 items-center justify-center rounded text-[#475569] hover:bg-white/70"
                         >
                             {collapsed ? '▾' : '▴'}
-                        </button>
+                        </button>}
                     </div>
                 </div>
 
                 {/* Ribbon Command Strip */}
-                {!collapsed && (
+                {!collapsed && currentRibbon && (
                     <div className="flex min-h-[70px] items-stretch gap-1 overflow-x-auto border-t border-[#d5e1ee] bg-gradient-to-b from-[#f6f9fd] to-[#e5eef8] px-2 py-1">
                         {currentRibbon.groups.map((group) => {
                             const largeItems = group.items.filter((i) => i.large);
@@ -729,7 +825,7 @@ export default function RibbonLayout({
                                                     title={allowed ? item.label : `${item.label} (Tidak ada akses)`}
                                                     className={`flex min-w-[54px] flex-col items-center justify-center gap-0.5 rounded-[2px] px-1.5 py-1 text-center text-[10.5px] leading-tight hover:border hover:border-[#8bb8e8] hover:bg-[#fff8dc] ${
                                                         openMenu?.key === item.key ? 'border border-[#8bb8e8] bg-[#fff8dc]' : ''
-                                                    } ${allowed ? 'text-[#1e293b]' : 'text-[#94a3b8] opacity-65'}`}
+                                                    } text-[#1e293b]`}
                                                 >
                                                     <ItemIcon icon={item.icon} className="h-7 w-7 object-contain" />
                                                     <span className="max-w-[68px]">
@@ -759,7 +855,7 @@ export default function RibbonLayout({
                                                             title={allowed ? item.label : `${item.label} (Tidak ada akses)`}
                                                             className={`flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 text-left text-[11px] hover:border-[#8bb8e8] hover:bg-[#fff8dc] ${
                                                                 openMenu?.key === item.key ? 'border-[#e0a63a] bg-[#ffe9a8]' : 'border-transparent'
-                                                            } ${allowed ? 'text-[#1e293b]' : 'text-[#94a3b8] opacity-65'}`}
+                                                            } text-[#1e293b]`}
                                                         >
                                                             <ItemIcon icon={item.icon} className="h-4 w-4 shrink-0 object-contain" />
                                                             <span className="whitespace-nowrap">{item.label}</span>
@@ -842,6 +938,18 @@ export default function RibbonLayout({
             </header>
 
             <main className="relative flex flex-1 flex-col overflow-hidden">{children}</main>
+
+            {denied && (
+                <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/30" onMouseDown={() => setDenied(null)}>
+                    <div className="w-[420px] border border-[#8fa3b8] bg-[#f0f0f0] shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+                        <div className="border-b border-[#c4d0de] bg-[#dce6f2] px-2 py-1 text-[12px]">{denied === 'plain' ? 'Program Toko iPos' : 'Otorisasi Akses'}</div>
+                        <div className="space-y-3 p-4 text-[12px]">
+                            <div>{denied === 'plain' ? 'Maaf anda tidak memiliki hak akses.' : 'Maaf anda tidak memiliki hak akses untuk membuka form / menjalankan modul ini.'}</div>
+                            <div className="flex justify-end"><button type="button" autoFocus onClick={() => setDenied(null)} className="win-btn h-[26px] rounded-[2px] px-4">Batal</button></div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <footer className="flex h-6 shrink-0 items-center justify-between border-t border-[#c4ceda] bg-[#eef2f6] px-2.5 text-[11px] text-[#334155]">
                 <span>{shortcutHints || statusText}</span>

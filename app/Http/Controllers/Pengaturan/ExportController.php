@@ -38,4 +38,27 @@ class ExportController extends Controller
             fclose($out);
         }, 'export-item-'.$d['format'].'-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
+
+    public function partner(string $jenis): Response
+    {
+        abort_unless(in_array($jenis, ['supplier', 'pelanggan'], true), 404);
+
+        return Inertia::render('Pengaturan/ExportItem', ['formats' => [], 'prices' => [], 'jenis' => $jenis]);
+    }
+
+    public function partnerDownload(string $jenis): StreamedResponse
+    {
+        abort_unless(in_array($jenis, ['supplier', 'pelanggan'], true), 404);
+        $data = $this->service->partners($jenis);
+
+        return response()->streamDownload(function () use ($data) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, $data['header'], ';', '"', '');
+            foreach ($data['rows'] as $row) {
+                fputcsv($out, $row, ';', '"', '');
+            }
+            fclose($out);
+        }, 'export-'.$jenis.'-'.now()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
 }

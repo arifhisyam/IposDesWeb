@@ -20,9 +20,11 @@ class CommissionReport extends ReportDefinition
 
     public function fields(): array
     {
-        $f = self::periodeFields();
-        foreach ([1, 2, 3, 4] as $i) {
-            $f[] = ['name' => "sales_{$i}", 'label' => "Sales {$i}", 'type' => 'select', 'source' => 'salespeople_id', 'blank' => '(Semua)'];
+        $f = array_merge(self::periodeFields(), [
+            ['name' => 'sales', 'label' => 'Sales', 'type' => 'checks', 'source' => 'salespeople_id', 'default' => []],
+        ]);
+        foreach ([1, 2, 3, 4] as $i) { // kompatibilitas filter lama (tidak ditampilkan)
+            $f[] = ['name' => "sales_{$i}", 'label' => "Sales {$i}", 'type' => 'hidden', 'default' => ''];
         }
 
         return $f;
@@ -35,7 +37,10 @@ class CommissionReport extends ReportDefinition
             ->join('salespeople as sp', 'sp.id', '=', 'ss.salesperson_id')
             ->join('customers as p', 'p.id', '=', 'd.customer_id');
         $this->periode($q, 'd.tanggal', $f);
-        $ids = array_values(array_filter(array_map(fn ($i) => $f["sales_{$i}"] ?? null, [1, 2, 3, 4])));
+        $ids = array_merge(
+            array_values(array_filter(array_map(fn ($i) => $f["sales_{$i}"] ?? null, [1, 2, 3, 4]))),
+            array_values(array_filter((array) ($f['sales'] ?? []))),
+        );
         if ($ids) {
             $q->whereIn('ss.salesperson_id', array_map('intval', $ids));
         }

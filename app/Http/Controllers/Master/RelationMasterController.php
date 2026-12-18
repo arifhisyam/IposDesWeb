@@ -252,6 +252,13 @@ class RelationMasterController extends Controller
         ]);
     }
 
+    public function closePoints(Request $request, \App\Services\PointService $points): RedirectResponse
+    {
+        $n = $points->closeAll($request->user()?->id);
+
+        return back()->with('success', "Tutup Point selesai: {$n} pelanggan diambil seluruh pointnya.");
+    }
+
     public function updatePointSettings(Request $request): RedirectResponse
     {
         $data = $request->validate([
@@ -338,6 +345,10 @@ class RelationMasterController extends Controller
             'pemilik_rek' => ['nullable', 'string', 'max:120'],
             'bank' => ['nullable', 'string', 'max:80'],
             'npwp' => ['nullable', 'string', 'max:40'],
+            'nik' => ['nullable', 'string', 'max:30'],
+            'paspor' => ['nullable', 'string', 'max:30'],
+            'dokumen_pembeli' => ['nullable', 'in:TIN,National ID,Passport,Other ID'],
+            'nitku' => ['nullable', 'string', 'max:30'],
             'limit_piutang' => ['nullable', 'numeric', 'min:0'],
             'jatuh_tempo_hari' => ['nullable', 'integer', 'min:0'],
             'keterangan' => ['nullable', 'string', 'max:255'],

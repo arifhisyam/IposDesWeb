@@ -49,7 +49,7 @@ abstract class LedgerReport extends ReportDefinition
 
     protected function sampaiField(string $label = 'Sampai Tgl'): array
     {
-        return ['name' => 'sampai', 'label' => $label, 'type' => 'date', 'default' => now()->toDateString()];
+        return ['name' => 'sampai', 'label' => $label, 'type' => 'date', 'default' => now()->toDateString(), 'note' => 'periode_akuntansi'];
     }
 
     protected function periodeDari(): array

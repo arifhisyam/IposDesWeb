@@ -417,7 +417,10 @@ class SalesService
             $payRows = [];
             if (array_key_exists('payments', $d) && is_array($d['payments'])) {
                 // Kasir: multi-metode / split payment (Tunai, Debit, Kredit, E-Money, Transfer).
-                $pp = $this->normalizePayments($d['payments'], $tagihan);
+                if ((float) ($d['kredit'] ?? 0) > 0 && strtoupper((string) Customer::whereKey($d['customer_id'])->value('kode')) === 'UMUM') {
+                    $this->fail('payments', 'Transaksi kredit memerlukan pelanggan terdaftar (bukan UMUM).');
+                }
+                $pp = $this->normalizePayments($d['payments'], $tagihan, round((float) ($d['kredit'] ?? 0), 2));
                 $payRows = $pp['rows'];
                 $cara = $pp['cara'];
                 $bayarInput = $pp['bayar'];
@@ -1077,7 +1080,7 @@ class SalesService
      *
      * @return array{rows: array<int, array>, cara: string, bayar: float, kembalian: float, applied: float}
      */
-    public function normalizePayments(array $payments, float $tagihan): array
+    public function normalizePayments(array $payments, float $tagihan, float $kredit = 0.0): array
     {
         $noncash = [];
         $cashTendered = 0.0;
@@ -1112,7 +1115,11 @@ class SalesService
         if ($nonCashSum > $tagihan + 0.005) {
             $this->fail('payments', 'Pembayaran non-tunai melebihi total tagihan.');
         }
-        $cashNeeded = max(0.0, round($tagihan - $nonCashSum, 2));
+        // Kredit kasir (iPos): sebagian tagihan dicatat sebagai piutang pelanggan.
+        if ($kredit > 0 && $kredit > round($tagihan - $nonCashSum, 2) + 0.005) {
+            $this->fail('payments', 'Nilai kredit melebihi sisa tagihan.');
+        }
+        $cashNeeded = max(0.0, round($tagihan - $nonCashSum - max(0.0, $kredit), 2));
         $cashTendered = round($cashTendered, 2);
         if ($cashTendered + 0.005 < $cashNeeded) {
             $this->fail('payments', 'Pembayaran kurang dari total tagihan.');
@@ -1129,6 +1136,7 @@ class SalesService
         $cara = match (true) {
             count($rows) > 1 => 'SPLIT',
             count($rows) === 1 => $rows[0]['cara'],
+            $kredit > 0 => 'KREDIT',
             default => 'TUNAI',
         };
 

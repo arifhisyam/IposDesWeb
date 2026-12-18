@@ -32,10 +32,13 @@ class FinancialStatementReport extends ReportDefinition
     public function fields(): array
     {
         if ($this->mode === self::LABA_RUGI) {
-            return self::periodeFields();
+            return [
+                ['name' => 'dari', 'label' => 'Periode', 'type' => 'bulan', 'default' => now()->startOfMonth()->toDateString(), 'to' => 'sampai'],
+                ['name' => 'sampai', 'label' => 's/d', 'type' => 'hidden', 'default' => now()->endOfMonth()->toDateString(), 'hidden_label' => true],
+            ];
         }
 
-        return [['name' => 'sampai', 'label' => 'Periode', 'type' => 'date', 'default' => now()->toDateString()]];
+        return [['name' => 'sampai', 'label' => 'Periode', 'type' => 'date', 'default' => now()->toDateString(), 'note' => 'periode_akuntansi']];
     }
 
     public function build(array $f, string $variant): ReportResult

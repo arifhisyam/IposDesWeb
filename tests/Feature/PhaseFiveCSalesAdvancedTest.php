@@ -284,6 +284,27 @@ class PhaseFiveCSalesAdvancedTest extends TestCase
             ->assertOk()->assertJsonPath('0.no_transaksi', $sale->no_transaksi);
     }
 
+    public function test_tax_xml_export_berisi_faktur_kena_pajak_dengan_identitas_pembeli(): void
+    {
+        $taxed = $this->sale();
+        $this->sale('KREDIT', ['pajak_persen' => 0, 'no_faktur_pajak' => null]);
+        $this->cust->update(['nik' => '3171000000000001', 'dokumen_pembeli' => 'National ID', 'nitku' => '0123456789012345000000']);
+
+        $res = $this->actingAs($this->admin)->get('/penjualan/faktur-pajak/xml?dari=2026-12-01&sampai=2026-12-31&kena_pajak_only=1');
+        $res->assertOk();
+        $this->assertStringContainsString('application/xml', $res->headers->get('content-type'));
+        $xml = simplexml_load_string($res->streamedContent());
+        $this->assertNotFalse($xml);
+        $this->assertCount(1, $xml->ListOfTaxInvoice->TaxInvoice);
+        $inv = $xml->ListOfTaxInvoice->TaxInvoice[0];
+        $this->assertSame($taxed->no_transaksi, (string) $inv->RefDesc);
+        $this->assertSame('National ID', (string) $inv->BuyerDocument);
+        $this->assertSame('3171000000000001', (string) $inv->BuyerDocumentNumber);
+        $this->assertSame('0123456789012345000000', (string) $inv->BuyerIDTKU);
+        $this->assertSame('100000', (string) $inv->ListOfGoodService->GoodService[0]->TaxBase);
+        $this->assertSame('11000', (string) $inv->ListOfGoodService->GoodService[0]->VAT);
+    }
+
     public function test_tax_csv_export_uses_efaktur_format_and_filters(): void
     {
         $taxed = $this->sale();

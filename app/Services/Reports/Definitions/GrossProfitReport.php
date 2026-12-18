@@ -41,6 +41,7 @@ class GrossProfitReport extends ReportDefinition
             ['name' => 'user', 'label' => 'User', 'type' => 'select', 'source' => 'users', 'blank' => '(Semua)'],
             ['name' => 'modul', 'label' => 'Modul', 'type' => 'select', 'default' => 'semua',
                 'options' => [['semua', 'Semua'], ['BACKOFFICE', 'Penjualan (Back Office)'], ['KASIR', 'Kasir']]],
+            ['name' => 'info', 'label' => '', 'type' => 'info', 'text' => 'Laporan ini hanya untuk laba kotor pada penjualan tidak termasuk retur. Laporan tidak harus sama dengan laporan Laba/Rugi pada akuntansi karena kemungkinan ada pengaruh pada jurnal. Anda perlu analisa kembali pada Buku Besar.'],
         ]);
     }
 

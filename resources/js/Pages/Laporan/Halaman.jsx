@@ -46,6 +46,8 @@ function Control({ field, value, onChange, options }) {
                     {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </select>
             );
+        case 'info':
+            return <p className="max-w-[330px] text-[11px] leading-snug">{field.text}</p>;
         case 'date':
             return <input type="date" value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={`${inp} w-[130px]`} />;
         case 'number':
@@ -73,6 +75,26 @@ function Control({ field, value, onChange, options }) {
         default:
             return <input value={value ?? ''} onChange={(e) => onChange(e.target.value)} className={`${inp} w-[190px]`} />;
     }
+}
+
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+/** Periode bulan + tahun (seperti iPos Laba Rugi): mengisi tanggal awal dan akhir bulan sekaligus. */
+function BulanTahun({ value, to, setF, name }) {
+    const d = new Date(`${value || new Date().toISOString().slice(0, 10)}T00:00:00`);
+    const b = d.getMonth();
+    const t = d.getFullYear();
+    const pad = (n) => String(n).padStart(2, '0');
+    const apply = (bb, tt) => setF((s) => ({ ...s, [name]: `${tt}-${pad(bb + 1)}-01`, [to]: `${tt}-${pad(bb + 1)}-${pad(new Date(tt, bb + 1, 0).getDate())}` }));
+    return (
+        <div>
+            <div className="flex items-center gap-1">
+                <select value={b} onChange={(e) => apply(Number(e.target.value), t)} className={`${inp} w-[110px]`}>{NAMA_BULAN.map((n, i) => <option key={n} value={i}>{n}</option>)}</select>
+                <input type="number" value={t} onChange={(e) => apply(b, Number(e.target.value) || t)} className={`${inp} w-[64px]`} />
+            </div>
+            <div className="mt-1 text-[11px]">Periode Akuntansi : 01/01/{t} s/d 31/12/{t}</div>
+        </div>
+    );
 }
 
 /**
@@ -112,11 +134,12 @@ export default function Halaman({ report, filters, variant, options, result, can
                         <div className="grid grid-cols-[110px_auto] items-start gap-x-2 gap-y-1.5">
                             {rows.map(([fld, pair]) => (
                                 <React.Fragment key={fld.name}>
-                                    <label className="pt-[3px] text-right">{fld.type === 'check' ? '' : `${fld.label} :`}</label>
-                                    <div className="flex items-center gap-2">
-                                        <Control field={fld} value={f[fld.name]} onChange={set(fld.name)} options={options} />
+                                    <label className="pt-[3px] text-right">{fld.type === 'check' || fld.type === 'info' ? '' : `${fld.label} :`}</label>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {fld.type === 'bulan' ? <BulanTahun value={f[fld.name]} to={fld.to} setF={setF} name={fld.name} /> : <Control field={fld} value={f[fld.name]} onChange={set(fld.name)} options={options} />}
                                         {fld.suffix && <span>{fld.suffix}</span>}
-                                        {pair && <><span>s/d</span><Control field={pair} value={f[pair.name]} onChange={set(pair.name)} options={options} /></>}
+                                        {fld.note === 'periode_akuntansi' && <span className="w-full text-[11px]">Periode Akuntansi : 01/01/{(f[fld.name] || '').slice(0, 4) || new Date().getFullYear()} s/d 31/12/{(f[fld.name] || '').slice(0, 4) || new Date().getFullYear()}</span>}
+                                        {pair && pair.type !== 'hidden' && <><span>s/d</span><Control field={pair} value={f[pair.name]} onChange={set(pair.name)} options={options} /></>}
                                     </div>
                                 </React.Fragment>
                             ))}

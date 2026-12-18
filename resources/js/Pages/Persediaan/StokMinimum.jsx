@@ -13,8 +13,8 @@ const n2 = (v) => Number(v || 0).toLocaleString('id-ID', { maximumFractionDigits
  * Monitoring Stok Minimum (Persediaan/06): item yang stoknya <= stok minimum per gudang,
  * siap diekspor (CSV) atau dijadikan rencana Pesanan Pembelian.
  */
-export default function StokMinimum({ rows, filters, warehouses, can = {} }) {
-    const [f, setF] = useState({ gudang: '', q: '', ...filters });
+export default function StokMinimum({ rows, filters, warehouses, jenis = [], suppliers = [], can = {} }) {
+    const [f, setF] = useState({ gudang: '', q: '', item_dari: '', item_sampai: '', jenis: '', supplier: '', urut: 'kode', arah: 'asc', ...filters });
     const [checked, setChecked] = useState({});
     const [selected, setSelected] = useState(null);
     const keyOf = (r) => `${r.item_id}:${r.warehouse_id}`;
@@ -47,6 +47,7 @@ export default function StokMinimum({ rows, filters, warehouses, can = {} }) {
         },
         { key: 'kode', label: 'Kode Item', width: 110 },
         { key: 'nama', label: 'Nama Item' },
+        { key: 'jenis', label: 'Jenis', width: 90 },
         { key: 'gudang', label: 'Gudang', width: 70, align: 'center' },
         { key: 'satuan', label: 'Satuan', width: 60, align: 'center' },
         { key: 'stok', label: 'Stok', width: 80, align: 'right', render: (r) => <span className={r.stok <= 0 ? 'font-semibold text-[#b91c1c]' : ''}>{n2(r.stok)}</span> },
@@ -62,19 +63,22 @@ export default function StokMinimum({ rows, filters, warehouses, can = {} }) {
             shortcutHints="[F5] : Cari, [CTRL+END] : Keluar">
             <Head title={TAB} />
             <div className="flex flex-1 flex-col overflow-hidden border border-[#b6c4d4] bg-[#f0f0f0] text-[12px]">
-                <div className="flex flex-wrap items-center gap-2 px-2 py-2">
-                    <label className="w-[92px] text-right">Kata Kunci :</label>
-                    <input value={f.q} onChange={(e) => setF({ ...f, q: e.target.value })} onKeyDown={(e) => e.key === 'Enter' && apply()} className={`${inp} w-[240px]`} />
-                    <label className="ml-4">Dept. / Gudang :</label>
-                    <select value={f.gudang} onChange={(e) => { const next = { ...f, gudang: e.target.value }; setF(next); apply(next); }} className={`${inp} w-[150px]`}>
-                        <option value="">(Semua)</option>
-                        {warehouses.map((w) => <option key={w.id} value={w.id}>{w.kode}</option>)}
-                    </select>
-                    <button type="button" onClick={() => apply()} className="win-btn flex h-[24px] w-[40px] items-center justify-center rounded-[2px]"><img src={BITMAPS.cari} alt="Cari" className="h-4 w-4" /></button>
-                    <span className="ml-auto text-[#475569]">{data.length} item di bawah stok minimum{picked.length ? `, ${picked.length} dipilih` : ''}</span>
+                <div className="flex gap-6 px-2 py-2">
+                    <div className="space-y-1.5">
+                        <div className="flex items-center gap-2"><label className="w-[80px] text-right">Dari Item :</label><input value={f.item_dari} onChange={(e) => setF({ ...f, item_dari: e.target.value })} className={`${inp} w-[150px]`} /><span>s/d</span><input value={f.item_sampai} onChange={(e) => setF({ ...f, item_sampai: e.target.value })} className={`${inp} w-[150px]`} /></div>
+                        <div className="flex items-center gap-2"><label className="w-[80px] text-right">Jenis :</label><select value={f.jenis} onChange={(e) => setF({ ...f, jenis: e.target.value })} className={`${inp} w-[150px]`}><option value="" />{jenis.map((j) => <option key={j.id} value={j.id}>{j.nama}</option>)}</select></div>
+                        <div className="flex items-center gap-2"><label className="w-[80px] text-right">Supplier :</label><select value={f.supplier} onChange={(e) => setF({ ...f, supplier: e.target.value })} className={`${inp} w-[150px]`}><option value="" />{suppliers.map((x) => <option key={x.id} value={x.id}>{x.nama}</option>)}</select></div>
+                        <div className="flex items-center gap-2"><label className="w-[80px] text-right">Dept./Gudang :</label><select value={f.gudang} onChange={(e) => setF({ ...f, gudang: e.target.value })} className={`${inp} w-[150px]`}><option value="">(Semua)</option>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.kode}</option>)}</select>
+                            <label className="ml-3">Urut Berdasar :</label>
+                            <select value={f.urut} onChange={(e) => setF({ ...f, urut: e.target.value })} className={`${inp} w-[110px]`}><option value="kode">Kode Item</option><option value="nama">Nama Item</option></select>
+                            <button type="button" title="Urut naik" onClick={() => setF({ ...f, arah: 'asc' })} className={`win-btn h-[22px] w-[26px] rounded-[2px] ${f.arah === 'asc' ? 'bg-[#cfe3fb]' : ''}`}>▲</button>
+                            <button type="button" title="Urut turun" onClick={() => setF({ ...f, arah: 'desc' })} className={`win-btn h-[22px] w-[26px] rounded-[2px] ${f.arah === 'desc' ? 'bg-[#cfe3fb]' : ''}`}>▼</button></div>
+                    </div>
+                    <div><button type="button" onClick={() => apply()} className="win-btn flex h-[32px] w-[90px] items-center justify-center gap-1 rounded-[2px] font-bold text-[#b91c1c]"><img src={BITMAPS.proses} alt="" className="h-4 w-4" />Proses</button></div>
+                    <span className="ml-auto self-end font-bold">{data.length ? `${data.length} item di bawah stok minimum${picked.length ? `, ${picked.length} dipilih` : ''}` : 'Tidak ada data yang ditemukan.'}</span>
                 </div>
                 <DataTable className="mx-px" columns={columns} rows={data} rowKey="key" selectedKey={selected} onSelectRow={(r) => setSelected(r.key)}
-                    emptyText="Tidak ada item di bawah stok minimum." />
+                    emptyText="" />
                 <ActionToolbar actions={[
                     { key: 'proses', label: picked.length ? `Buat PO (${picked.length} item)` : 'Buat PO (semua)', icon: BITMAPS.pembelian, onClick: buatPo, disabled: !data.length || !can.po },
                     { key: 'cetak', label: 'Ekspor CSV', onClick: () => window.open(`/persediaan/stok-minimum/csv?${query}`, '_blank'), disabled: !can.print },

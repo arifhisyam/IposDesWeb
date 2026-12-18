@@ -17,6 +17,7 @@ export default function Pelanggan({
         <SupportingCrudPage
             title="Daftar Pelanggan"
             baseUrl="/master/pelanggan"
+            saldoAwalUrl="/akuntansi/saldo-awal-piutang"
             rows={rows}
             filters={filters}
             modalIcon={BITMAPS.pelanggan}
@@ -42,7 +43,13 @@ export default function Pelanggan({
                     sortable: false,
                     render: (r) => r.region?.nama || '-',
                 },
+                { key: 'provinsi', label: 'Provinsi', width: '90px' },
+                { key: 'negara', label: 'Negara', width: '80px' },
+                { key: 'kode_pos', label: 'Kode Pos', width: '70px' },
                 { key: 'telepon', label: 'Telepon', width: '110px' },
+                { key: 'fax', label: 'Fax', width: '90px' },
+                { key: 'kontak', label: 'Kontak', width: '110px' },
+                { key: 'email', label: 'Email', width: '120px' },
                 {
                     key: 'total_poin',
                     label: 'Poin',
@@ -101,6 +108,10 @@ export default function Pelanggan({
                 { name: 'limit_piutang', label: 'Limit Piutang', type: 'number', step: '0.01' },
                 { name: 'jatuh_tempo_hari', label: 'Jatuh Tempo (Hr)', type: 'number' },
                 { name: 'npwp', label: 'NPWP' },
+                { name: 'nik', label: 'NIK' },
+                { name: 'paspor', label: 'Paspor' },
+                { name: 'dokumen_pembeli', label: 'Dokumen Pembeli', type: 'select', options: ['TIN', 'National ID', 'Passport', 'Other ID'].map((v) => ({ value: v, label: v })) },
+                { name: 'nitku', label: 'NITKU' },
                 { name: 'keterangan', label: 'Keterangan' },
                 { name: 'is_active', label: 'Status', type: 'checkbox', checkboxLabel: 'Aktif' },
             ]}
@@ -124,6 +135,10 @@ export default function Pelanggan({
                 limit_piutang: 0,
                 jatuh_tempo_hari: 0,
                 npwp: '',
+                nik: '',
+                paspor: '',
+                dokumen_pembeli: 'TIN',
+                nitku: '',
                 keterangan: '',
                 is_active: true,
             }}

@@ -16,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 class ImportService
 {
     /** Urutan commit: master dulu, saldo awal sesudahnya. */
-    public const ORDER = ['supplier', 'pelanggan', 'item', 'saldo_hutang', 'saldo_piutang'];
+    public const ORDER = ['supplier', 'pelanggan', 'item', 'saldo_hutang', 'saldo_piutang', 'saldo_item'];
 
     private const DIR = 'imports';
 
@@ -25,7 +25,7 @@ class ImportService
     /** @return array<string,ImportDefinition> */
     public function definitions(): array
     {
-        $defs = [new PartnerImport(false), new PartnerImport(true), new ItemImport, new OpeningBalanceImport(false), new OpeningBalanceImport(true)];
+        $defs = [new PartnerImport(false), new PartnerImport(true), new ItemImport, new OpeningBalanceImport(false), new OpeningBalanceImport(true), new OpeningStockImport];
 
         return collect($defs)->keyBy(fn (ImportDefinition $d) => $d->key())->all();
     }

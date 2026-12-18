@@ -5,6 +5,7 @@ import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 export default function GrupPelanggan({ rows = [], filters = {} }) {
     return (
         <SupportingCrudPage
+            hideSearch
             title="Grup Pelanggan"
             baseUrl="/master/grup-pelanggan"
             rows={rows}

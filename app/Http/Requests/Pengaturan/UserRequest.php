@@ -22,6 +22,8 @@ class UserRequest extends FormRequest
             'location_code' => ['required', 'string', 'max:20'],
             'user_group_id' => ['required', 'integer', 'exists:user_groups,id'],
             'is_active' => ['required', 'boolean'],
+            'login_gudang_mode' => ['nullable', 'in:TERBATAS,UMUM'],
+            'login_shift' => ['nullable', 'boolean'],
             'password' => [$user ? 'nullable' : 'required', 'string', 'min:4', 'max:100'],
         ];
     }

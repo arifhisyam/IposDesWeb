@@ -16,7 +16,7 @@ class ImportFileRequest extends FormRequest
         return [
             'file' => ['required', 'file', 'extensions:csv,txt,sql', 'max:5120'],
             'entities' => ['sometimes', 'array', 'max:5'],
-            'entities.*' => ['string', 'in:supplier,pelanggan,item,saldo_hutang,saldo_piutang'],
+            'entities.*' => ['string', 'in:supplier,pelanggan,item,saldo_hutang,saldo_piutang,saldo_item'],
         ];
     }
 

@@ -5,6 +5,7 @@ import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 export default function Satuan({ rows = [], filters = {} }) {
     return (
         <SupportingCrudPage
+            hideSearch
             title="Satuan Item"
             baseUrl="/master/satuan"
             rows={rows}

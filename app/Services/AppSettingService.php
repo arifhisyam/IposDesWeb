@@ -106,10 +106,10 @@ class AppSettingService
         'printer_lebar' => ['58', '80'],
         'printer_cashdrawer_pin' => ['pin2', 'pin5'],
         'printer_opsi_pelanggan' => ['tidak', 'pelanggan', 'sales', 'keduanya'],
-        'tema_default' => ['classic_blue', 'silver', 'dark'],
+        'tema_default' => ['classic_blue', 'silver', 'dark', 'caramel', 'money_twins', 'lilian', 'asphalt_world', 'imaginary', 'black', 'office2007_silver', 'office2007_green', 'office2007_pink', 'office2010_silver', 'office2010_black', 'office2010_blue'],
     ];
 
-    public const THEMES = ['classic_blue' => 'Classic Blue', 'silver' => 'Silver', 'dark' => 'Dark / Pro'];
+    public const THEMES = ['classic_blue' => 'Classic Blue', 'silver' => 'Silver', 'dark' => 'Dark / Pro', 'caramel' => 'Caramel', 'money_twins' => 'Money Twins', 'lilian' => 'Lilian', 'asphalt_world' => 'The Asphalt World', 'imaginary' => 'iMaginary', 'black' => 'Black', 'office2007_silver' => 'Office 2007 Silver', 'office2007_green' => 'Office 2007 Green', 'office2007_pink' => 'Office 2007 Pink', 'office2010_silver' => 'Office 2010 Silver', 'office2010_black' => 'Office 2010 Black', 'office2010_blue' => 'Office 2010 Blue'];
 
     /** @var ?array<string,mixed> */
     private ?array $loaded = null;

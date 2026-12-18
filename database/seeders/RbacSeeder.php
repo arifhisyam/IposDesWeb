@@ -133,8 +133,11 @@ class RbacSeeder extends Seeder
             'master.item' => ['can_view' => true, 'can_create' => false, 'can_edit' => false, 'can_delete' => false, 'can_print' => false],
             'master.pelanggan' => ['can_view' => true, 'can_create' => true, 'can_edit' => false, 'can_delete' => false, 'can_print' => false],
             'penjualan.kasir' => ['can_view' => true, 'can_create' => true, 'can_edit' => false, 'can_delete' => false, 'can_print' => true],
-            'penjualan.retur' => ['can_view' => true, 'can_create' => true, 'can_edit' => false, 'can_delete' => false, 'can_print' => true],
-            'penjualan.point' => ['can_view' => true, 'can_create' => true, 'can_edit' => false, 'can_delete' => false, 'can_print' => false],
+            // iPos: kasir boleh Daftar Pembayaran & Status BG/Cek, ditolak Retur & Point Penjualan.
+            'penjualan.bayar_piutang' => ['can_view' => true, 'can_create' => true, 'can_edit' => false, 'can_delete' => false, 'can_print' => true],
+            // Tampilan Menu seperti user KASIR di iPos: langsung masuk layar Kasir; ribbon hanya Penjualan (F1 / chevron untuk membuka).
+            'menu.penjualan' => ['can_view' => true, 'can_create' => false, 'can_edit' => false, 'can_delete' => false, 'can_print' => false],
+            'menu.kasir' => ['can_view' => true, 'can_create' => false, 'can_edit' => false, 'can_delete' => false, 'can_print' => false],
         ];
 
         foreach ($kasirAllowed as $key => $flags) {

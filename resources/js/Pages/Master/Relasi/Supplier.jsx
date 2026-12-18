@@ -7,6 +7,7 @@ export default function Supplier({ rows = [], nextCodePreview = '', banks = [], 
         <SupportingCrudPage
             title="Daftar Supplier"
             baseUrl="/master/supplier"
+            saldoAwalUrl="/pembelian/saldo-awal-hutang"
             rows={rows}
             filters={filters}
             modalIcon={BITMAPS.supplier}
@@ -18,10 +19,16 @@ export default function Supplier({ rows = [], nextCodePreview = '', banks = [], 
                 { key: 'nama', label: 'Nama', width: '180px' },
                 { key: 'alamat', label: 'Alamat', width: '200px' },
                 { key: 'kota', label: 'Kota', width: '110px' },
+                { key: 'provinsi', label: 'Provinsi', width: '90px' },
+                { key: 'negara', label: 'Negara', width: '80px' },
+                { key: 'kode_pos', label: 'Kode Pos', width: '70px' },
                 { key: 'telepon', label: 'Telepon', width: '120px' },
+                { key: 'fax', label: 'Fax', width: '90px' },
                 { key: 'kontak', label: 'Kontak', width: '120px' },
-                { key: 'bank', label: 'Bank', width: '90px' },
+                { key: 'email', label: 'Email', width: '130px' },
                 { key: 'no_rek', label: 'No Rek', width: '120px' },
+                { key: 'pemilik_rek', label: 'Pemilik Rek', width: '110px' },
+                { key: 'bank', label: 'Bank', width: '90px' },
                 { key: 'keterangan', label: 'Keterangan' },
             ]}
             fields={[

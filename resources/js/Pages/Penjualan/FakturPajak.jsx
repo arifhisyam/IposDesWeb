@@ -27,6 +27,7 @@ export default function FakturPajak({ rows = [], filters = {}, customers = [], w
     };
 
     const csvUrl = `/penjualan/faktur-pajak/csv?${params()}`;
+    const xmlUrl = `/penjualan/faktur-pajak/xml?${params()}`;
 
     return (
         <RibbonLayout title="Laporan CSV Faktur Pajak Keluaran" activeWorkspaceTab="Faktur Pajak Keluaran" initialRibbon="penjualan">
@@ -45,12 +46,13 @@ export default function FakturPajak({ rows = [], filters = {}, customers = [], w
                     </label>
                     <button type="submit" className={btn}>TAMPIL DATA</button>
                     <button type="button" onClick={() => { window.location.href = csvUrl; }} className={btn}>PROSES EXPORT CSV</button>
+                    <button type="button" onClick={() => { window.location.href = xmlUrl; }} className={btn}>PROSES EXPORT XML</button>
                 </form>
 
                 <div className="flex-1 overflow-auto">
                     <table className="w-full border-collapse text-[11.5px]">
                         <thead className="sticky top-0 bg-[#dfe6ee]">
-                            <tr>{['No Transaksi', 'Tanggal', 'Pelanggan', 'NPWP', 'Alamat', 'Email', 'No Faktur Pajak', 'PPN', 'Total'].map((h) => <th key={h} className="border border-[#c5cfd9] px-2 py-1 text-left">{h}</th>)}</tr>
+                            <tr>{['No Transaksi', 'Tanggal', 'Pelanggan', 'NPWP', 'NIK', 'Paspor', 'Dokumen', 'NITKU', 'Alamat', 'Email', 'No Faktur Pajak', 'PPN', 'Total'].map((h) => <th key={h} className="border border-[#c5cfd9] px-2 py-1 text-left">{h}</th>)}</tr>
                         </thead>
                         <tbody>
                             {rows.map((r) => (
@@ -59,6 +61,10 @@ export default function FakturPajak({ rows = [], filters = {}, customers = [], w
                                     <td className="px-2 py-1">{r.tanggal}</td>
                                     <td className="px-2 py-1">{r.customer?.nama}</td>
                                     <td className="px-2 py-1 font-mono">{r.customer?.npwp || '-'}</td>
+                                    <td className="px-2 py-1 font-mono">{r.customer?.nik || '-'}</td>
+                                    <td className="px-2 py-1 font-mono">{r.customer?.paspor || '-'}</td>
+                                    <td className="px-2 py-1">{r.customer?.dokumen_pembeli || '-'}</td>
+                                    <td className="px-2 py-1 font-mono">{r.customer?.nitku || '-'}</td>
                                     <td className="px-2 py-1">{r.customer?.alamat || '-'}</td>
                                     <td className="px-2 py-1">{r.customer?.email || '-'}</td>
                                     <td className="px-2 py-1 font-mono">{r.no_faktur_pajak || '-'}</td>
@@ -66,7 +72,7 @@ export default function FakturPajak({ rows = [], filters = {}, customers = [], w
                                     <td className="px-2 py-1 text-right font-semibold">{rp(r.total)}</td>
                                 </tr>
                             ))}
-                            {rows.length === 0 && <tr><td colSpan={9} className="p-6 text-center text-[#64748b]">Tidak ada data faktur pajak keluaran.</td></tr>}
+                            {rows.length === 0 && <tr><td colSpan={13} className="p-6 text-center text-[#64748b]">Tidak ada data faktur pajak keluaran.</td></tr>}
                         </tbody>
                     </table>
                 </div>

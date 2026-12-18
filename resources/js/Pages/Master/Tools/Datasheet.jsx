@@ -212,6 +212,11 @@ export default function Datasheet({ items = [], brands = [], filters = {} }) {
                             >
                                 <img src={BITMAPS.refresh} alt="Refresh" className="h-3.5 w-3.5" />
                             </button>
+                            {(auth?.user?.user_group?.is_super_admin || auth?.permissions?.['pengaturan.import']?.view) && (
+                                <button type="button" onClick={() => router.get('/pengaturan/import/item')} className="win-btn h-6 px-2.5 text-[11px]">
+                                    Import Excel
+                                </button>
+                            )}
                         </div>
 
                         <div className="text-[11px] font-medium text-[#475569]">

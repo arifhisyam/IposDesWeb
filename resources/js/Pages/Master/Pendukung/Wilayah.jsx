@@ -5,6 +5,7 @@ import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 export default function Wilayah({ rows = [], parentOptions = [], filters = {} }) {
     return (
         <SupportingCrudPage
+            hideSearch
             title="Daftar Wilayah"
             baseUrl="/master/wilayah"
             rows={rows}

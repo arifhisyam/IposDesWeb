@@ -13,7 +13,7 @@ use Inertia\Response;
 /** Import dari Excel/CSV (Pengaturan/24-25) dan dari program lama iPos 3.x (Pengaturan/28): preview dulu, baru commit. */
 class ImportController extends Controller
 {
-    private const SINGLE = ['item', 'supplier', 'pelanggan'];
+    private const SINGLE = ['item', 'supplier', 'pelanggan', 'saldo_item'];
 
     public function __construct(private readonly ImportService $service) {}
 

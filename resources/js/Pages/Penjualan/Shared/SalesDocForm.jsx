@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
-import RibbonLayout from '../../../Components/Desktop/RibbonLayout';
+import RibbonLayout, { useUnsavedGuard } from '../../../Components/Desktop/RibbonLayout';
 import { discountFactor, num, rp } from '../../Pembelian/Shared/money';
 
 /**
@@ -25,7 +25,8 @@ const emptyLine = () => ({
 const round2 = (v) => Math.round(v * 100) / 100;
 
 export default function SalesDocForm({ mode, title, basePath, doc, nextNo, customers, salespeople = [], warehouses, banks = [], eMoneys = [] }) {
-    const { errors = {}, flash = {} } = usePage().props;
+    const { errors = {}, flash = {}, auth } = usePage().props;
+    const authUser = auth?.user;
     const isEdit = Boolean(doc?.id);
     const today = new Date().toISOString().slice(0, 10);
     const isSO = mode === 'so';
@@ -321,6 +322,9 @@ export default function SalesDocForm({ mode, title, basePath, doc, nextNo, custo
     const activeLine = lines[active] && lines[active].item_id ? lines[active] : null;
     const shownSn = snPool.filter((s) => s.toLowerCase().includes(snFilter.toLowerCase()));
 
+    const baseline = useMemo(() => JSON.stringify([h, lines]), []);
+    useUnsavedGuard(title, JSON.stringify([h, lines]) !== baseline, submit);
+
     return (
         <RibbonLayout title={title} activeWorkspaceTab={title} initialRibbon="penjualan" shortcutHints="[F11] : Simpan, [ESC] : Batal">
             <form onSubmit={submit} className="flex flex-1 flex-col overflow-hidden bg-[#f4f6f9]">
@@ -334,8 +338,13 @@ export default function SalesDocForm({ mode, title, basePath, doc, nextNo, custo
                 {/* ------------------------------------------------ header */}
                 <div className="grid grid-cols-1 gap-x-4 gap-y-1.5 border-b border-[#c5cfd9] bg-[#eef2f6] p-2.5 text-[11.5px] md:grid-cols-3">
                     <label className="flex items-center gap-2"><span className="w-28 text-right">No Transaksi :</span><input readOnly value={doc?.no_transaksi || nextNo || 'AUTO'} className={`${inp} w-44 bg-[#e9edf2] font-mono`} /></label>
+                    <div className="order-last flex items-center gap-3 text-[11px] md:col-span-3 md:justify-end">
+                        <span>Jam : <input readOnly value={new Date().toTimeString().slice(0, 8).replace(/:/g, '.')} className={`${inp} w-20 bg-[#e9edf2]`} /></span>
+                        <span>User : <input readOnly value={(authUser?.username || '').toUpperCase()} className={`${inp} w-24 bg-[#e9edf2]`} /></span>
+                        <span>Dept. : <input readOnly value={warehouses.find((w) => String(w.id) === String(h.warehouse_id))?.kode || ''} className={`${inp} w-20 bg-[#e9edf2]`} /></span>
+                    </div>
                     <label className="flex items-center gap-2"><span className="w-28 text-right">Tanggal :</span><input type="date" value={h.tanggal} onChange={(e) => setF('tanggal', e.target.value)} className={`${inp} w-40`} /></label>
-                    <label className="flex items-center gap-2"><span className="w-28 text-right">Gudang :</span><select value={h.warehouse_id} onChange={(e) => setF('warehouse_id', e.target.value)} className={`${inp} w-44`}>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.kode} - {w.nama}</option>)}</select></label>
+                    <label className="flex items-center gap-2"><span className="w-28 text-right">Keluar dari :</span><select value={h.warehouse_id} onChange={(e) => setF('warehouse_id', e.target.value)} className={`${inp} w-44`}>{warehouses.map((w) => <option key={w.id} value={w.id}>{w.kode} - {w.nama}</option>)}</select></label>
 
                     <label className="flex items-center gap-2">
                         <span className="w-28 text-right">Pelanggan :</span>
@@ -428,7 +437,7 @@ export default function SalesDocForm({ mode, title, basePath, doc, nextNo, custo
                     <div className="relative flex-1 overflow-auto bg-white">
                         <table className="w-full border-collapse text-[11.5px]">
                             <thead className="sticky top-0 z-10 bg-[#dfe6ee] text-[#1f2937]">
-                                <tr>{['#', 'Kode Item', 'Nama Item', 'Qty', 'Satuan', 'Harga', 'Diskon (%)', 'Subtotal', mode === 'retur' ? '' : 'Stok', 'Serial', ''].map((t, i) => <th key={i} className="border border-[#c5cfd9] px-2 py-1 text-left font-semibold">{t}</th>)}</tr>
+                                <tr>{['No', 'Kode Item', 'Keterangan', 'Jumlah', 'Satuan', 'Harga', 'Pot (%)', 'Total', mode === 'retur' ? '' : 'Stok', 'Serial', ''].map((t, i) => <th key={i} className="border border-[#c5cfd9] px-2 py-1 text-left font-semibold">{t}</th>)}</tr>
                             </thead>
                             <tbody>
                                 {lines.map((l, i) => (
@@ -559,14 +568,20 @@ export default function SalesDocForm({ mode, title, basePath, doc, nextNo, custo
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between border-t border-[#c5cfd9] bg-[#eef2f6] px-3 py-1.5">
+                <div className="flex items-center justify-between border-t border-[#c5cfd9] bg-[#e4e9ef] px-3 py-1.5">
                     <div className="flex gap-2">
+                        <button type="button" disabled={!isEdit} onClick={() => router.visit(`${basePath}/baru`)} className={btn}>Tambah</button>
                         <button type="submit" className={`${btn} font-semibold`}>Simpan</button>
-                        {isEdit && <button type="button" onClick={() => window.open(`${basePath}/${doc.id}/cetak`, '_blank')} className={btn}>{isSO ? 'Cetak Pesanan' : 'Cetak'}</button>}
+                        <button type="button" onClick={() => router.visit(basePath)} className={btn}>Batal</button>
+                        <button type="button" disabled={!isEdit} onClick={() => window.open(`${basePath}/${doc.id}/cetak`, '_blank')} className={btn}>{isSO ? 'Cetak Pesanan' : 'Cetak'}</button>
                         {isEdit && isSO && <button type="button" onClick={() => window.open(`${basePath}/${doc.id}/cetak?jenis=penawaran`, '_blank')} className={btn}>Cetak Penawaran Harga</button>}
-                        <button type="button" onClick={() => router.visit(basePath)} className={btn}>Kembali</button>
+                        {isJual && <button type="submit" className={btn}>Bayar [END]</button>}
                     </div>
-                    <span className="text-[11px] text-[#475569]">{num(lines.filter((l) => l.item_id).length)} item</span>
+                    <div className="flex items-center gap-4">
+                        <span className="text-[11px] text-[#475569]">{num(lines.filter((l) => l.item_id).length)} item</span>
+                        <span className="text-[12px] font-bold text-red-600">.:: VERSI TRIAL ::.</span>
+                        <button type="button" onClick={() => router.visit('/')} className={btn}>Tutup</button>
+                    </div>
                 </div>
             </form>
 

@@ -33,6 +33,7 @@ use App\Services\Reports\Definitions\PurchaseOrderReport;
 use App\Services\Reports\Definitions\PurchaseReport;
 use App\Services\Reports\Definitions\PurchaseReturnReport;
 use App\Services\Reports\Definitions\SaleItemReport;
+use App\Services\Reports\Definitions\SaleSupplierReport;
 use App\Services\Reports\Definitions\SaleRegionReport;
 use App\Services\Reports\Definitions\SaleReport;
 use App\Services\Reports\Definitions\SaleReturnItemReport;
@@ -53,7 +54,7 @@ class ReportRegistry
                 new ItemReport, new ItemMultiPriceReport,
                 new PartnerListReport('supplier'), new PartnerListReport('customer'), new PartnerListReport('sales'),
                 new PurchaseOrderReport, new PurchaseReport, new PurchaseReturnReport, new PurchaseItemReport,
-                new SalesOrderReport, new SaleReport, new SaleReturnReport, new SaleItemReport, new SaleReturnItemReport,
+                new SalesOrderReport, new SaleReport, new SaleReturnReport, new SaleItemReport, new SaleSupplierReport, new SaleReturnItemReport,
                 new SaleRegionReport(false), new SaleRegionReport(true), new CommissionReport,
                 new PaymentMethodReport(false), new PaymentMethodReport(true), new CustomerPointReport,
                 new SalesChartReport(SalesChartReport::ITEM), new SalesChartReport(SalesChartReport::HARIAN),

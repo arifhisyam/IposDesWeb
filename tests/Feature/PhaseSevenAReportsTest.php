@@ -243,6 +243,17 @@ class PhaseSevenAReportsTest extends TestCase
         $this->assertEquals(0, $so['row_count']);
     }
 
+    public function test_sale_per_supplier_report_matches_item_totals(): void
+    {
+        $det = $this->run7('penjualan-per-supplier', 'detail');
+        $glo = $this->run7('penjualan-per-supplier', 'global');
+        $this->assertEquals(22, $det['grand']['qty']);
+        $this->assertEquals(220000, $det['grand']['nilai']);
+        $this->assertEquals(22, $glo['grand']['qty']);
+        $this->assertEquals(220000, $glo['grand']['nilai']);
+        $this->assertEquals(0, $this->run7('penjualan-per-supplier', 'global', ['dari' => '2025-01-01', 'sampai' => '2025-01-31'])['row_count']);
+    }
+
     public function test_sale_item_and_return_item_reports(): void
     {
         $per = $this->run7('penjualan-per-item', 'item');
@@ -339,7 +350,7 @@ class PhaseSevenAReportsTest extends TestCase
                 $this->assertNotEmpty($res['columns'], "{$key}/{$variant}");
             }
         }
-        $this->assertCount(59, $this->reg->all());
+        $this->assertCount(60, $this->reg->all()); // 59 + Penjualan per Supplier (iPos)
     }
 
     // ------------------------------------------------------------------ HTTP: preview, cetak, CSV, hak akses

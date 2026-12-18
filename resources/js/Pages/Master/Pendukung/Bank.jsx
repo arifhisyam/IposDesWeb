@@ -5,6 +5,7 @@ import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 export default function Bank({ rows = [], filters = {} }) {
     return (
         <SupportingCrudPage
+            hideSearch
             title="Bank"
             baseUrl="/master/bank"
             rows={rows}

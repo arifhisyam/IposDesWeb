@@ -26,7 +26,7 @@ class InventoryDocumentController extends Controller
             'base' => '/persediaan/item-keluar', 'perm' => 'persediaan.item_keluar',
         ],
         'TRANSFER' => [
-            'title' => 'Daftar Item Transfer', 'form' => 'Transfer Item', 'warehouse_label' => 'Dari Gudang',
+            'title' => 'Daftar Item Transfer', 'form' => 'Transfer Item', 'warehouse_label' => 'Keluar dari',
             'base' => '/persediaan/transfer', 'perm' => 'persediaan.transfer',
         ],
         'OPNAME' => [
@@ -160,8 +160,10 @@ class InventoryDocumentController extends Controller
         $meta = $this->formMeta($tipe);
         $doc = $this->inventory->save($tipe, $this->validated($request, $tipe), $request->user());
 
-        return redirect("{$meta['base']}/{$doc->id}/edit")
-            ->with('success', "Transaksi {$doc->no_transaksi} berhasil disimpan.");
+        // Opname model "Scan opname dan simpan" (iPos): setelah simpan kembali ke layar scan.
+        $to = $request->boolean('scan') ? "{$meta['base']}/baru" : "{$meta['base']}/{$doc->id}/edit";
+
+        return redirect($to)->with('success', "Transaksi {$doc->no_transaksi} berhasil disimpan.");
     }
 
     public function update(Request $request, InventoryDocument $document, string $tipe): RedirectResponse
@@ -261,6 +263,7 @@ class InventoryDocumentController extends Controller
 
         return Inertia::render($tipe === 'OPNAME' ? 'Persediaan/OpnameForm' : 'Persediaan/ItemForm', [
             'tipe' => $tipe,
+            'modelOpname' => app(\App\Services\AppSettingService::class)->get('model_opname', 'scan_simpan'),
             'title' => $meta['form'],
             'warehouseLabel' => $meta['warehouse_label'],
             'base' => $meta['base'],

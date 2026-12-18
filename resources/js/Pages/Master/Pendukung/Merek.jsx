@@ -5,6 +5,7 @@ import { BITMAPS } from '../../../Components/Desktop/AssetMap';
 export default function Merek({ rows = [], filters = {} }) {
     return (
         <SupportingCrudPage
+            hideSearch
             title="Merek"
             baseUrl="/master/merek"
             rows={rows}

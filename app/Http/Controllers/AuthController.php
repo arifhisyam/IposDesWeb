@@ -77,6 +77,11 @@ class AuthController extends Controller
 
         $user->forceFill(['last_login_at' => now()])->save();
 
+        // Tampilan Menu "Modul Kasir : Langsung Tampil Modul Kasir": seperti iPos, user kasir langsung masuk layar Kasir.
+        if ($this->langsungKasir($user)) {
+            return redirect()->route('penjualan.kasir.terminal');
+        }
+
         return redirect()->intended(route('home'));
     }
 
@@ -94,5 +99,13 @@ class AuthController extends Controller
         }
 
         return redirect()->route('login')->with('success', 'Anda telah keluar dari sistem.');
+    }
+
+    /** Grup non-admin dengan Tampilan Menu "Langsung Tampil Modul Kasir" dan hak tambah transaksi Kasir. */
+    private function langsungKasir(User $user): bool
+    {
+        return ! $user->userGroup?->is_super_admin
+            && $user->hasPermission('menu.kasir')
+            && $user->hasPermission('penjualan.kasir', 'create');
     }
 }

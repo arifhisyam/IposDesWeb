@@ -157,6 +157,28 @@ class PointService
         });
     }
 
+    /** "Tutup Point" (Master Data > Point Pelanggan): ambil seluruh saldo point semua pelanggan; tiap pelanggan dicatat sebagai AMBIL. */
+    public function closeAll(?int $userId): int
+    {
+        return DB::transaction(function () use ($userId) {
+            $n = 0;
+            $seq = CustomerPointTransaction::where('tipe', self::TIPE_AMBIL)->count();
+            foreach (Customer::query()->where('total_poin', '>', 0)->lockForUpdate()->get() as $c) {
+                $pts = round((float) $c->total_poin, 2);
+                CustomerPointTransaction::create([
+                    'customer_id' => $c->id, 'sale_id' => null,
+                    'no_transaksi' => 'AP-'.now()->format('ymd').'-'.str_pad((string) (++$seq), 4, '0', STR_PAD_LEFT),
+                    'tipe' => self::TIPE_AMBIL, 'tanggal' => now()->toDateString(), 'total_transaksi' => 0,
+                    'points' => -$pts, 'keterangan' => 'Tutup Point', 'created_by' => $userId,
+                ]);
+                $c->decrement('total_poin', $pts);
+                $n++;
+            }
+
+            return $n;
+        });
+    }
+
     /** "Hapus Ambil Point": kembalikan saldo. Hanya untuk pengambilan manual (bukan penukaran kasir). */
     public function deleteManual(CustomerPointTransaction $t): void
     {

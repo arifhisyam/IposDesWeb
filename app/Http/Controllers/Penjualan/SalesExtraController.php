@@ -181,7 +181,7 @@ class SalesExtraController extends Controller
         $kenaPajakOnly = $r->boolean('kena_pajak_only', true);
         $modul = strtoupper((string) $r->query('modul', 'SEMUA'));
 
-        return Sale::with(['customer:id,kode,nama,npwp,alamat,email', 'creator:id,username', 'updater:id,username', 'warehouse:id,kode'])
+        return Sale::with(['customer:id,kode,nama,npwp,nik,paspor,dokumen_pembeli,nitku,alamat,email', 'creator:id,username', 'updater:id,username', 'warehouse:id,kode'])
             ->where('is_saldo_awal', false)
             ->whereDate('tanggal', '>=', $dari)->whereDate('tanggal', '<=', $sampai)
             ->when($kenaPajakOnly, fn ($q) => $q->where('pajak_nominal', '>', 0))
@@ -212,6 +212,60 @@ class SalesExtraController extends Controller
             'warehouses' => $this->lookups()['warehouses'],
             'users' => \App\Models\User::orderBy('username')->get(['id', 'username']),
         ]);
+    }
+
+    /**
+     * Export XML Coretax (TaxInvoiceBulk): satu TaxInvoice per faktur dengan daftar barang/jasa.
+     * Format disusun mengikuti skema impor Coretax DJP; periksa hasilnya dengan fitur impor Coretax sebelum dipakai.
+     */
+    public function downloadTaxXml(Request $r): StreamedResponse
+    {
+        $round = max(0, min(4, (int) $r->query('pembulatan', 0)));
+        $rows = $this->taxQuery($r)->with('items.item:id,kode,nama,pajak_persen')->get();
+        $digits = fn (?string $v) => preg_replace('/\D+/', '', (string) $v);
+        $num = fn ($v) => number_format(round((float) $v, $round), $round, '.', '');
+        $x = fn ($v) => htmlspecialchars((string) $v, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $seller = $digits(\App\Models\CompanyProfile::current()->npwp);
+        $sellerTku = $seller !== '' ? str_pad($seller, 16, '0', STR_PAD_LEFT).'000000' : '';
+
+        return response()->streamDownload(function () use ($rows, $digits, $num, $x, $seller, $sellerTku) {
+            echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+            echo '<TaxInvoiceBulk xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="TaxInvoice.xsd">'."\n";
+            echo '<TIN>'.$x($seller).'</TIN>'."\n<ListOfTaxInvoice>\n";
+            foreach ($rows as $s) {
+                $c = $s->customer;
+                $doc = $c?->dokumen_pembeli ?: 'TIN';
+                $docNo = match ($doc) { 'Passport' => $c?->paspor, 'National ID' => $c?->nik, default => $c?->nik };
+                $buyerTin = $digits($c?->npwp) ?: ($digits($c?->nik) ?: '0000000000000000');
+                $subtotal = (float) $s->subtotal;
+                $potongan = (float) $s->potongan;
+                $allocated = 0.0;
+                $count = $s->items->count();
+                echo "<TaxInvoice>\n";
+                echo '<TaxInvoiceDate>'.$s->tanggal->format('Y-m-d').'</TaxInvoiceDate><TaxInvoiceOpt>Normal</TaxInvoiceOpt><TrxCode>04</TrxCode>';
+                echo '<AddInfo/><CustomDoc/><RefDesc>'.$x($s->no_transaksi).'</RefDesc><FacilityStamp/>';
+                echo '<SellerIDTKU>'.$x($sellerTku).'</SellerIDTKU><BuyerTin>'.$x($buyerTin).'</BuyerTin>';
+                echo '<BuyerDocument>'.$x($doc).'</BuyerDocument><BuyerCountry>IDN</BuyerCountry><BuyerDocumentNumber>'.$x($docNo).'</BuyerDocumentNumber>';
+                echo '<BuyerName>'.$x($c?->nama).'</BuyerName><BuyerAdress>'.$x($c?->alamat).'</BuyerAdress><BuyerEmail>'.$x($c?->email).'</BuyerEmail>';
+                echo '<BuyerIDTKU>'.$x($c?->nitku ?: str_pad($buyerTin, 16, '0', STR_PAD_LEFT).'000000').'</BuyerIDTKU>'."\n<ListOfGoodService>\n";
+                foreach ($s->items->values() as $i => $it) {
+                    $total = (float) $it->harga * (float) $it->qty;
+                    $share = $i === $count - 1 ? round($potongan - $allocated, 2)
+                        : ($subtotal > 0 ? round($potongan * (float) $it->subtotal / $subtotal, 2) : 0.0);
+                    $allocated += $share;
+                    $diskon = max(0, $total - (float) $it->subtotal) + $share;
+                    $dpp = $total - $diskon;
+                    $rate = (float) $s->pajak_persen;
+                    echo '<GoodService><Opt>A</Opt><Code>000000</Code><Name>'.$x($it->item?->nama).'</Name><Unit>UM.0021</Unit>';
+                    echo '<Price>'.$num($it->harga).'</Price><Qty>'.rtrim(rtrim(number_format((float) $it->qty, 4, '.', ''), '0'), '.').'</Qty>';
+                    echo '<TotalDiscount>'.$num($diskon).'</TotalDiscount><TaxBase>'.$num($dpp).'</TaxBase><OtherTaxBase>'.$num($dpp * 11 / 12).'</OtherTaxBase>';
+                    echo '<VATRate>'.rtrim(rtrim(number_format($rate, 2, '.', ''), '0'), '.').'</VATRate><VAT>'.$num($dpp * $rate / 100).'</VAT>';
+                    echo "<STLGRate>0</STLGRate><STLG>0</STLG></GoodService>\n";
+                }
+                echo "</ListOfGoodService>\n</TaxInvoice>\n";
+            }
+            echo "</ListOfTaxInvoice>\n</TaxInvoiceBulk>\n";
+        }, 'faktur-pajak-keluaran-'.now()->format('Ymd-His').'.xml', ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 
     /**
